@@ -6367,6 +6367,10 @@ main {
   pointer-events: none;
 }
 
+main + .section-curve-divider {
+  background: radial-gradient(ellipse at 50% 0%, #3b1b10 0%, #2b160f 62%, #241109 100%);
+}
+
 .section-curve-divider svg {
   display: block;
   width: 100%;
