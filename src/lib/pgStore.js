@@ -96,8 +96,7 @@ export async function createOrderPg(data) {
     const totalPaise = items.reduce((sum, item) => sum + item.product.price_paise * item.quantity, 0);
     const orderRef = (data.orderRef && String(data.orderRef).trim().toUpperCase()) || (await generateOrderRef(client));
     const paymentMethod = data.payment || 'UPI payment';
-    const isPaid = Boolean(data.paymentId);
-    const paymentStatus = isPaid ? 'paid' : (paymentMethod === 'Pay on pickup / delivery' ? 'unpaid' : 'pending');
+    const paymentStatus = paymentMethod === 'Pay on pickup / delivery' ? 'unpaid' : 'pending';
 
     const inserted = await client.query(
       `INSERT INTO orders (order_ref, customer_name, phone, fulfilment, delivery_address, notes, payment_method, upi_id, payment_id, status, payment_status, total_paise)
@@ -121,17 +120,8 @@ export async function createOrderPg(data) {
     const order = inserted.rows[0];
     await client.query(
       `INSERT INTO order_status_events (order_id, status, note) VALUES ($1, 'placed', $2)`,
-      [order.id, isPaid ? `Order placed with UPI Payment (UTR: ${data.paymentId})` : 'Order request received']
+      [order.id, data.paymentId ? `Customer submitted UPI reference ${data.paymentId}; payment awaits verification.` : 'Order request received']
     );
-
-    if (isPaid) {
-      await client.query(
-        `INSERT INTO payments (order_id, gateway, gateway_order_id, amount_paise, currency, status, signature_verified)
-         VALUES ($1, 'upi', $2, $3, 'INR', 'paid', true)
-         ON CONFLICT (gateway_order_id) DO NOTHING`,
-        [order.id, data.paymentId, totalPaise]
-      );
-    }
 
     for (const item of items) {
       await client.query(

@@ -7,7 +7,7 @@ import { Lock, Key, ShieldCheck, AlertCircle, ArrowRight, ArrowLeft, Eye, EyeOff
 
 const api = process.env.NEXT_PUBLIC_API_URL || '';
 
-export default function AdminLogin() {
+export default function AdminLogin({ redirectPath = '/admin/reviews' }) {
   const router = useRouter();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -31,7 +31,7 @@ export default function AdminLogin() {
     })
       .then(res => {
         if (res.ok) {
-          router.replace('/admin/reviews');
+          router.replace(redirectPath);
         } else {
           sessionStorage.removeItem('dearmisu_admin_token');
           sessionStorage.removeItem('dearmisu_admin_role');
@@ -44,7 +44,7 @@ export default function AdminLogin() {
         sessionStorage.removeItem('dearmisu_admin_role');
         setCheckingExisting(false);
       });
-  }, [router]);
+  }, [router, redirectPath]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -99,7 +99,7 @@ export default function AdminLogin() {
       sessionStorage.setItem('dearmisu_admin_role', data.admin?.role || 'administrator');
 
       // Navigate to Review Management
-      router.push('/admin/reviews');
+      window.location.assign(redirectPath);
     } catch (err) {
       if (err.message.includes('fetch') || err.message.includes('NetworkError') || err.message.includes('Failed')) {
         setError('Unable to connect to the authentication server. Please check that the backend is running on ' + (api || 'the configured URL') + '.');

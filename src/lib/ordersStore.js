@@ -112,8 +112,6 @@ export function createOrder(data) {
   });
 
   const totalPaise = items.reduce((sum, i) => sum + i.unit_price_paise * i.quantity, 0);
-  const isPaid = Boolean(data.paymentId);
-
   const newOrder = {
     id,
     order_ref: orderRef,
@@ -127,13 +125,13 @@ export function createOrder(data) {
     upi_id: data.upiId || null,
     payment_id: data.paymentId || null,
     status: 'placed',
-    payment_status: isPaid ? 'paid' : 'unpaid',
+    payment_status: data.payment === 'Pay on pickup / delivery' ? 'unpaid' : 'pending',
     total_paise: totalPaise,
     items,
     events: [
       {
         status: 'placed',
-        note: isPaid ? `Order placed with UPI Payment (UTR: ${data.paymentId})` : 'Order request received',
+        note: data.paymentId ? `Customer submitted UPI reference ${data.paymentId}; payment awaits verification.` : 'Order request received',
         created_at: now
       }
     ],

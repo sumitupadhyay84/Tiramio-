@@ -4,32 +4,15 @@ import { upvoteReviewHelpful } from '@/lib/reviewsStore';
 import { hasDatabase } from '@/lib/pgDb';
 import { upvoteReviewHelpfulPg } from '@/lib/pgStore';
 import { getClientIp } from '@/lib/adminAuth';
+import { allowCampaignRequest } from '@/lib/campaignRateLimit';
 
 export const dynamic = 'force-dynamic';
-
-const voteRateMap = new Map();
-function checkVoteRateLimit(ip) {
-  const now = Date.now();
-  const windowMs = 60 * 1000;
-  const rec = voteRateMap.get(ip);
-  if (!rec || now - rec.start > windowMs) {
-    voteRateMap.set(ip, { start: now, count: 1 });
-    return true;
-  }
-  if (rec.count >= 20) return false;
-  rec.count += 1;
-  return true;
-}
 
 export async function POST(request, { params }) {
   const { id } = await params;
   const ip = getClientIp(request);
-
-  if (!checkVoteRateLimit(ip)) {
-    return NextResponse.json(
-      { helpful: false, message: 'Too many voting requests. Please slow down.' },
-      { status: 429 }
-    );
+  if (!allowCampaignRequest(`review-helpful:${ip}`)) {
+    return NextResponse.json({ helpful: false, message: 'Too many votes. Please wait a minute and try again.' }, { status: 429 });
   }
 
   // Combine IP + optional client voter cookie/header if sent, hashed server-side

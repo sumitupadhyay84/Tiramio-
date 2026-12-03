@@ -2,10 +2,15 @@ import { NextResponse } from 'next/server';
 import { trackOrder } from '@/lib/ordersStore';
 import { hasDatabase } from '@/lib/pgDb';
 import { trackOrderPg } from '@/lib/pgStore';
+import { allowCampaignRequest } from '@/lib/campaignRateLimit';
+import { getClientIp } from '@/lib/adminAuth';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request, { params }) {
+  if (!allowCampaignRequest(`order-track:${getClientIp(request)}`, { limit: 12, windowMs: 60_000 })) {
+    return NextResponse.json({ message: 'Too many tracking attempts. Please wait a minute and try again.' }, { status: 429 });
+  }
   try {
     const { orderRef } = await params;
     const { searchParams } = new URL(request.url);

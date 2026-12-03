@@ -2,12 +2,17 @@ import { NextResponse } from 'next/server';
 import { getReviewForCustomerEdit, updateCustomerReview } from '@/lib/reviewsStore';
 import { hasDatabase } from '@/lib/pgDb';
 import { getReviewForCustomerEditPg, updateCustomerReviewPg } from '@/lib/pgStore';
+import { allowCampaignRequest } from '@/lib/campaignRateLimit';
+import { getClientIp } from '@/lib/adminAuth';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request, { params }) {
+  const { id } = await params;
+  if (!allowCampaignRequest(`review-edit-read:${id}:${getClientIp(request)}`, { limit: 12, windowMs: 60_000 })) {
+    return NextResponse.json({ message: 'Too many requests. Please try again shortly.' }, { status: 429 });
+  }
   try {
-    const { id } = await params;
     const { searchParams } = new URL(request.url);
     const token = searchParams.get('token') || request.headers.get('x-review-edit-token') || '';
 
@@ -29,8 +34,11 @@ export async function GET(request, { params }) {
 }
 
 export async function PATCH(request, { params }) {
+  const { id } = await params;
+  if (!allowCampaignRequest(`review-edit-write:${id}:${getClientIp(request)}`, { limit: 8, windowMs: 60_000 })) {
+    return NextResponse.json({ message: 'Too many edit attempts. Please wait a minute and try again.' }, { status: 429 });
+  }
   try {
-    const { id } = await params;
     const body = await request.json().catch(() => ({}));
     const editToken = request.headers.get('x-review-edit-token') || body.editToken || '';
 

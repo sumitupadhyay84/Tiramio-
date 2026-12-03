@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { hasDatabase } from '@/lib/pgDb';
 import { getProductsPg } from '@/lib/pgStore';
+import { allowCampaignRequest } from '@/lib/campaignRateLimit';
+import { getClientIp } from '@/lib/adminAuth';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,7 +33,10 @@ const FALLBACK_PRODUCTS = [
   }
 ];
 
-export async function GET() {
+export async function GET(request) {
+  if (!allowCampaignRequest(`products:${getClientIp(request)}`, { limit: 120, windowMs: 60_000 })) {
+    return NextResponse.json({ message: 'Too many requests. Please try again shortly.' }, { status: 429 });
+  }
   if (hasDatabase()) {
     try {
       const products = await getProductsPg();

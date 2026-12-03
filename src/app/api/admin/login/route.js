@@ -1,22 +1,16 @@
 import { NextResponse } from 'next/server';
-import { validateAdminCredentials, createAdminToken, checkLoginRateLimit, recordFailedLogin, resetLoginAttempts, getClientIp } from '@/lib/adminAuth';
+import { checkLoginRateLimit, createAdminToken, getClientIp, recordFailedLogin, resetLoginAttempts, validateAdminCredentials } from '@/lib/adminAuth';
 
 export async function POST(request) {
+  const ip = getClientIp(request);
+  const attemptLimit = checkLoginRateLimit(ip);
+  if (!attemptLimit.allowed) {
+    return NextResponse.json({ success: false, message: `Too many login attempts. Try again in ${attemptLimit.minutesLeft} minute(s).` }, { status: 429 });
+  }
   try {
-    const ip = getClientIp(request);
-
-    // Rate-limiting check (max 7 attempts per 15 min)
-    const rateCheck = checkLoginRateLimit(ip);
-    if (!rateCheck.allowed) {
-      return NextResponse.json(
-        { success: false, message: `Too many login attempts. Please wait ${rateCheck.minutesLeft} minutes before trying again.` },
-        { status: 429 }
-      );
-    }
-
     const body = await request.json().catch(() => ({}));
-    const username = (body.username || '').trim();
-    const password = (body.secretKey || body.password || '').trim();
+    const username = String(body.username || '').trim();
+    const password = String(body.secretKey || body.password || '').trim();
 
     if (!username || !password) {
       recordFailedLogin(ip);

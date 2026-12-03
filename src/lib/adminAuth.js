@@ -4,7 +4,7 @@ const ENV_USERNAME = (process.env.ADMIN_USERNAME || '').trim().toLowerCase();
 const ENV_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const ENV_SECRET = process.env.ADMIN_STATUS_SECRET || '';
 const DEV_FALLBACK_SECRET = 'dearmisu-dev-admin-secret';
-const ADMIN_SECRET = ENV_SECRET || ENV_PASSWORD || DEV_FALLBACK_SECRET;
+const ADMIN_SECRET = ENV_SECRET || ENV_PASSWORD || (process.env.NODE_ENV === 'production' ? '' : DEV_FALLBACK_SECRET);
 const SESSION_MAX_AGE_MS = 12 * 60 * 60 * 1000; // 12 hours
 
 // In-memory rate limiter for login attempts (15 min window, max 7 failed attempts)
@@ -70,6 +70,7 @@ export function validateAdminCredentials(username, password) {
 }
 
 export function createAdminToken(username = 'admin') {
+  if (!ADMIN_SECRET) throw new Error('Admin signing secret is not configured.');
   const payload = JSON.stringify({ u: username, role: 'administrator', ts: Date.now() });
   const b64Payload = Buffer.from(payload).toString('base64url');
   const sig = crypto.createHmac('sha256', ADMIN_SECRET).update(b64Payload).digest('base64url');
@@ -77,7 +78,7 @@ export function createAdminToken(username = 'admin') {
 }
 
 export function parseAdminToken(token) {
-  if (!token) return null;
+  if (!token || !ADMIN_SECRET) return null;
 
   // Accept raw secret for service-to-service admin calls when configured
   if (ENV_SECRET) {
@@ -85,6 +86,21 @@ export function parseAdminToken(token) {
     const secBuf = Buffer.from(ENV_SECRET);
     if (rawBuf.length === secBuf.length && crypto.timingSafeEqual(rawBuf, secBuf)) {
       return { authenticated: true, username: ENV_USERNAME || 'admin', role: 'administrator' };
+    }
+  }
+
+  // Accept the existing Express API's timestamp.username.signature token too,
+  // so Next.js admin pages can reuse the same authenticated session.
+  const expressParts = token.split('.');
+  if (expressParts.length === 3) {
+    const [encodedTime, username, signature] = expressParts;
+    const payload = `${encodedTime}.${username}`;
+    const expected = crypto.createHmac('sha256', ADMIN_SECRET).update(payload).digest('hex');
+    const suppliedBuf = Buffer.from(signature);
+    const expectedBuf = Buffer.from(expected);
+    const issuedAt = parseInt(encodedTime, 36);
+    if (suppliedBuf.length === expectedBuf.length && crypto.timingSafeEqual(suppliedBuf, expectedBuf) && issuedAt && Date.now() - issuedAt <= SESSION_MAX_AGE_MS) {
+      return { authenticated: true, username: String(username || 'admin'), role: 'administrator' };
     }
   }
 

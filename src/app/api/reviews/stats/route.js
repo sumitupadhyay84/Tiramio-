@@ -2,10 +2,15 @@ import { NextResponse } from 'next/server';
 import { getPublicStats } from '@/lib/reviewsStore';
 import { hasDatabase } from '@/lib/pgDb';
 import { getPublicStatsPg } from '@/lib/pgStore';
+import { allowCampaignRequest } from '@/lib/campaignRateLimit';
+import { getClientIp } from '@/lib/adminAuth';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(request) {
+  if (!allowCampaignRequest(`review-stats:${getClientIp(request)}`, { limit: 60, windowMs: 60_000 })) {
+    return NextResponse.json({ message: 'Too many requests. Please try again shortly.' }, { status: 429 });
+  }
   try {
     const stats = hasDatabase() ? await getPublicStatsPg() : getPublicStats();
     return NextResponse.json(stats);

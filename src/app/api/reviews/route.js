@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getPublicReviews, createReview } from '@/lib/reviewsStore';
 import { hasDatabase } from '@/lib/pgDb';
 import { getPublicReviewsPg, createReviewPg } from '@/lib/pgStore';
+import { allowCampaignRequest } from '@/lib/campaignRateLimit';
 import { getClientIp } from '@/lib/adminAuth';
 
 export const dynamic = 'force-dynamic';
@@ -15,21 +16,10 @@ const VALID_PRODUCTS = new Set([
   'Dear Misu Share Box (300g)'
 ]);
 
-const submissionRateMap = new Map();
-function checkSubmitRateLimit(ip) {
-  const now = Date.now();
-  const windowMs = 15 * 60 * 1000;
-  const entry = submissionRateMap.get(ip);
-  if (!entry || now - entry.start > windowMs) {
-    submissionRateMap.set(ip, { start: now, count: 1 });
-    return true;
-  }
-  if (entry.count >= 5) return false;
-  entry.count += 1;
-  return true;
-}
-
 export async function GET(request) {
+  if (!allowCampaignRequest(`reviews-list:${getClientIp(request)}`, { limit: 60, windowMs: 60_000 })) {
+    return NextResponse.json({ message: 'Too many requests. Please try again shortly.' }, { status: 429 });
+  }
   try {
     const { searchParams } = new URL(request.url);
     const page = searchParams.get('page') || '1';
@@ -51,15 +41,10 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  if (!allowCampaignRequest(`review-submit:${getClientIp(request)}`, { limit: 3, windowMs: 15 * 60_000 })) {
+    return NextResponse.json({ message: 'Too many reviews submitted. Please try again later.' }, { status: 429 });
+  }
   try {
-    const ip = getClientIp(request);
-    if (!checkSubmitRateLimit(ip)) {
-      return NextResponse.json(
-        { message: 'Too many review submissions from this network. Please wait a few minutes.' },
-        { status: 429 }
-      );
-    }
-
     const contentType = request.headers.get('content-type') || '';
     let payload = {};
 

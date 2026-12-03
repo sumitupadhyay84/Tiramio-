@@ -7,7 +7,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import Lenis from 'lenis';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { AlertCircle, ArrowLeft, ArrowUpRight, CakeSlice, Check, CheckCircle2, CirclePlay, Coffee, Copy, Heart, Info, Instagram, Leaf, Mail, Menu, MessageCircle, Minus, Package, Phone, Plus, QrCode, ShoppingBag, Sparkles, Truck, X, Youtube } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowUpRight, CakeSlice, Check, CheckCircle2, CirclePlay, Coffee, Copy, Gift, Heart, Info, Instagram, Leaf, Mail, Menu, MessageCircle, Minus, Package, Phone, Plus, QrCode, ShoppingBag, Sparkles, Truck, X, Youtube } from 'lucide-react';
 import CustomerReviews from './CustomerReviews';
 
 const productVisual = '/images/cocoa-dusted-tiramisu.webp';
@@ -25,6 +25,7 @@ const api = process.env.NEXT_PUBLIC_API_URL || '';
 const whatsapp = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '918433198122';
 const merchantUpi = process.env.NEXT_PUBLIC_MERCHANT_UPI_ID || '8433198122@ptsbi';
 const money = n => `₹${Number(n || 0).toLocaleString('en-IN')}`;
+const preciseMoney = n => `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 function Reveal({ children, className = '', delay = 0 }) {
   const reduce = useReducedMotion();
@@ -99,6 +100,74 @@ function TiramisuHeroCanvas() {
   );
 }
 
+function CampaignSelect({ label, value, options, onChange }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+  const triggerRef = useRef(null);
+  const optionRefs = useRef([]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const closeOnOutsideClick = event => {
+      if (!rootRef.current?.contains(event.target)) setOpen(false);
+    };
+    const closeOnEscape = event => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [open]);
+
+  const focusOption = index => optionRefs.current[Math.max(0, Math.min(index, options.length - 1))]?.focus();
+  const selectedIndex = Math.max(0, options.indexOf(value));
+
+  return <div className={`campaign-select${open ? ' is-open' : ''}`} ref={rootRef}>
+    <span className="campaign-select-label">{label}</span>
+    <button
+      ref={triggerRef}
+      className="campaign-select-trigger"
+      type="button"
+      aria-label={`${label}: ${value || 'Choose an option'}`}
+      aria-haspopup="listbox"
+      aria-expanded={open}
+      aria-required="true"
+      onClick={() => setOpen(current => !current)}
+      onKeyDown={event => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          setOpen(true);
+          requestAnimationFrame(() => focusOption(selectedIndex));
+        }
+      }}
+    >
+      <span>{value || 'Choose an option'}</span><i aria-hidden="true" />
+    </button>
+    {open && <div className="campaign-select-options" role="listbox" aria-label={label}>
+      {options.map((option, index) => <button
+        key={option}
+        ref={element => { optionRefs.current[index] = element; }}
+        type="button"
+        role="option"
+        aria-selected={option === value}
+        onClick={() => { onChange(option); setOpen(false); triggerRef.current?.focus(); }}
+        onKeyDown={event => {
+          if (event.key === 'ArrowDown') { event.preventDefault(); focusOption(index + 1); }
+          if (event.key === 'ArrowUp') { event.preventDefault(); focusOption(index - 1); }
+          if (event.key === 'Home') { event.preventDefault(); focusOption(0); }
+          if (event.key === 'End') { event.preventDefault(); focusOption(options.length - 1); }
+        }}
+      >{option}</button>)}
+    </div>}
+  </div>;
+}
+
 export default function Storefront() {
   const [catalogue, setCatalogue] = useState(products);
   const [qty, setQty] = useState({ mini: 0, classic: 0, share: 0 });
@@ -117,8 +186,87 @@ export default function Storefront() {
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [form, setForm] = useState({ name: '', phone: '', fulfilment: 'Pickup', address: '', notes: '' });
   const [trackingForm, setTrackingForm] = useState({ orderId: '', phone: '' });
+  const [societyCampaign, setSocietyCampaign] = useState(null);
+  const [campaignStep, setCampaignStep] = useState('');
+  const [campaignPhone, setCampaignPhone] = useState('');
+  const [campaignCouponCode, setCampaignCouponCode] = useState('');
+  const [campaignUseCoupon, setCampaignUseCoupon] = useState(false);
+  const [campaignMobile, setCampaignMobile] = useState('');
+  const [campaignSociety, setCampaignSociety] = useState('');
+  const [campaignEntry, setCampaignEntry] = useState(null);
+  const [campaignError, setCampaignError] = useState('');
+  const [campaignBusy, setCampaignBusy] = useState(false);
+  const [campaignWheelRotation, setCampaignWheelRotation] = useState(0);
+  const [campaignProducts, setCampaignProducts] = useState([]);
+  const [campaignQuantities, setCampaignQuantities] = useState({});
+  const [campaignCustomer, setCampaignCustomer] = useState({ name: '', flatNumber: '', fulfilment: 'Pickup', address: '', notes: '' });
   const headerRef = useRef(null);
   const heroRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/campaigns/active').then(response => response.json()).then(data => { if (active) setSocietyCampaign(data.campaign || null); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  const startSocietyCampaign = () => { setCampaignPhone(''); setCampaignCouponCode(''); setCampaignUseCoupon(false); setCampaignMobile(''); setCampaignSociety(societyCampaign?.societies?.[0] || ''); setCampaignEntry(null); setCampaignCustomer({ name: '', flatNumber: '', fulfilment: 'Pickup', address: '', notes: '' }); setCampaignError(''); setCampaignStep('mobile'); };
+  const checkCampaignMobile = async event => {
+    event.preventDefault(); if (campaignBusy) return;
+    if (!campaignUseCoupon) {
+      const compactMobile = campaignPhone.trim().replace(/[\s-]/g, '');
+      if (!/^(?:[6-9]\d{9}|\+91[6-9]\d{9}|91[6-9]\d{9})$/.test(compactMobile)) { setCampaignError('Enter a valid Indian mobile number with 10 digits.'); return; }
+    }
+    setCampaignBusy(true); setCampaignError('');
+    try {
+      const response = await fetch(`/api/campaigns/${societyCampaign.id}/check`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(campaignUseCoupon ? { couponCode: campaignCouponCode } : { mobile: campaignPhone }) });
+      const data = await response.json(); if (!response.ok) throw new Error(data.message || 'Check your mobile number.');
+      setCampaignMobile(data.mobile);
+      if (campaignUseCoupon && data.entry) { setCampaignEntry(data.entry); setCampaignSociety(data.entry.society); setCampaignStep('result'); }
+      else if (data.alreadyPlayed) {
+        setCampaignUseCoupon(true);
+        setCampaignError('A spin is already recorded for this number. Enter your coupon code to continue.');
+      } else setCampaignStep('wheel');
+    } catch (error) { setCampaignError(error.message); } finally { setCampaignBusy(false); }
+  };
+  const spinSocietyWheel = async () => {
+    if (campaignBusy) return; setCampaignBusy(true); setCampaignError('');
+    try {
+      const response = await fetch(`/api/campaigns/${societyCampaign.id}/spin`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mobile: campaignMobile, society: campaignSociety }) });
+      const data = await response.json(); if (!response.ok) throw new Error(data.message || 'Unable to spin right now.');
+      if (!data.entry) {
+        setCampaignUseCoupon(true);
+        setCampaignStep('mobile');
+        setCampaignError('A spin is already recorded for this number. Enter your coupon code to continue.');
+        setCampaignBusy(false);
+        return;
+      }
+      const index = Math.max(0, societyCampaign.prizes.findIndex(item => Number(item.discountPercentage) === Number(data.entry.discountPercentage)));
+      const offset = (360 - (index * 72 + 36) + 360) % 360;
+      setCampaignWheelRotation(value => value + 1800 + offset);
+      window.setTimeout(() => { setCampaignEntry(data.entry); setCampaignStep('result'); setCampaignBusy(false); }, 3500);
+    } catch (error) { setCampaignError(error.message); setCampaignBusy(false); }
+  };
+  const loadCampaignProducts = async () => {
+    setCampaignBusy(true); setCampaignError('');
+    try {
+      const response = await fetch(`/api/campaigns/${societyCampaign.id}/products`); const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Unable to load products.');
+      setCampaignProducts(data.products); setCampaignQuantities({}); setCampaignStep('products');
+    } catch (error) { setCampaignError(error.message); } finally { setCampaignBusy(false); }
+  };
+  const campaignQuantityTotal = Object.values(campaignQuantities).reduce((sum, value) => sum + Number(value || 0), 0);
+  const campaignSubtotalPaise = campaignProducts.reduce((sum, product) => sum + Number(product.price_paise) * Number(campaignQuantities[product.id] || 0), 0);
+  const campaignSubtotal = campaignSubtotalPaise / 100;
+  const campaignDiscount = Math.min(Math.floor(campaignSubtotalPaise * Number(campaignEntry?.discountPercentage || 0) / 100), Number(societyCampaign?.maxDiscount || 0) * 100) / 100;
+  const submitCampaignEnquiry = async event => {
+    event.preventDefault(); if (campaignBusy) return;
+    setCampaignBusy(true); setCampaignError('');
+    try {
+      const response = await fetch(`/api/campaigns/${societyCampaign.id}/enquiry`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mobile: campaignMobile, society: campaignSociety, couponCode: campaignEntry.couponCode, customerName: campaignCustomer.name, flatNumber: campaignCustomer.flatNumber, fulfilment: campaignCustomer.fulfilment, address: campaignCustomer.address, notes: campaignCustomer.notes, items: campaignProducts.filter(product => campaignQuantities[product.id] > 0).map(product => ({ productId: product.id, quantity: campaignQuantities[product.id] })) }) });
+      const data = await response.json(); if (!response.ok) throw new Error(data.message || 'Unable to save your request.');
+      window.location.assign(data.whatsappUrl);
+    } catch (error) { setCampaignError(error.message); } finally { setCampaignBusy(false); }
+  };
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -453,7 +601,7 @@ export default function Storefront() {
       }
 
       const lines = chosen.map(item => `• ${item.name} × ${qty[item.id]} = ${money(item.price * qty[item.id])}`).join('\n');
-      const text = `Hi Dear Misu! I have completed the UPI payment for my order.\n\n` +
+      const text = `Hi Dear Misu! I have made a UPI payment for my order. Please verify the transaction.\n\n` +
         `✅ *PAYMENT CONFIRMED VIA UPI*\n` +
         `💳 *Payment ID / UTR:* ${cleanPaymentId}\n` +
         `🧾 *Order ID:* ${currentOrderRef}\n` +
@@ -467,10 +615,10 @@ export default function Storefront() {
         `\n\n📦 *Items:*\n${lines}\n\n` +
         `Please confirm receipt and dispatch schedule. Thank you!`;
 
-      openChat(text);
+      openChat(text.replace('PAYMENT CONFIRMED VIA UPI', 'UPI PAYMENT DETAILS - PLEASE VERIFY').replace('Amount Paid:', 'Amount Submitted:'));
       setQty(Object.fromEntries(catalogue.map(item => [item.id, 0])));
       setCheckoutStep('confirmed');
-      message(`Payment verified! Order ${currentOrderRef} confirmed on WhatsApp.`);
+      message(`Order ${currentOrderRef} sent to WhatsApp for payment confirmation.`);
     } catch (error) {
       message(error.message || 'Could not submit order. Please retry.');
     } finally {
@@ -555,6 +703,7 @@ export default function Storefront() {
             <div className="hero-note" aria-hidden="true">Made with<br /><em>love ♡</em></div>
             <div className="hero-badge"><span>THE</span><strong>Little<br />Luxury</strong><em>You Deserve</em></div>
           </div>
+          {societyCampaign && <section className="society-offer-banner" aria-label="Society Special Spin and Win"><div className="society-offer-wheel" aria-hidden="true"><div><Gift size={19} /></div></div><div className="society-offer-copy"><span>Society Special Offer</span><h2>Spin the Wheel. <em>Win Your Misu Surprise!</em></h2></div><p className="society-offer-description">Get a chance to win up to<br /><strong>50% off</strong> on your next Dear Misu order.</p><button type="button" onClick={startSocietyCampaign}>SPIN &amp; WIN NOW <ArrowUpRight size={17} /></button></section>}
           <div className="hero-scroll"><span>Scroll to explore</span><span className="scroll-arrow">⌄</span></div>
           <WaveDivider variant="hero" fill="var(--paper)" underFill="rgba(198, 163, 106, 0.16)" stroke="rgba(198, 163, 106, 0.55)" />
         </section>
@@ -770,6 +919,20 @@ export default function Storefront() {
       </footer>
 
       <div className="floating-order"><button className="floating-whatsapp" onClick={() => open('qr')}><QrCode size={13} /> Scan & order</button><button className="floating-cart" onClick={() => open('cart')}>Box <b>{count}</b><strong>{money(total)}</strong></button></div>
+
+      {campaignStep && societyCampaign && <div className="campaign-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !campaignBusy) setCampaignStep(''); }}>
+        <section className="campaign-dialog" role="dialog" aria-modal="true" aria-labelledby="campaign-dialog-title">
+          <button className="campaign-close" type="button" onClick={() => !campaignBusy && setCampaignStep('')} aria-label="Close">×</button>
+          <div className="campaign-dialog-kicker">DEAR MISU · SOCIETY SPECIAL</div>
+          {campaignStep === 'mobile' && <><h2 id="campaign-dialog-title">{campaignUseCoupon ? 'Use your Misu coupon' : 'Your Little Misu Surprise Awaits!'}</h2><p>{campaignUseCoupon ? 'Enter your coupon code to retrieve your reward.' : 'Enter your mobile number to unlock your surprise.'}</p><form onSubmit={checkCampaignMobile} className="campaign-form">{campaignUseCoupon ? <label>Coupon code<input type="text" autoComplete="off" maxLength="40" placeholder="MISU-…" value={campaignCouponCode} onChange={event => setCampaignCouponCode(event.target.value.toUpperCase())} required /></label> : <><label>Mobile number<input type="tel" autoComplete="tel-national" inputMode="tel" maxLength="16" placeholder="+91 98765 43210" value={campaignPhone} onChange={event => setCampaignPhone(event.target.value)} required /></label><CampaignSelect label="Your society" value={campaignSociety} options={societyCampaign.societies} onChange={setCampaignSociety} /></>}<button disabled={campaignBusy}>{campaignBusy ? 'Checking…' : campaignUseCoupon ? 'USE MY COUPON' : 'CONTINUE TO SPIN'}</button><button type="button" className="campaign-mode-toggle" onClick={() => { setCampaignUseCoupon(value => !value); setCampaignError(''); }}>{campaignUseCoupon ? 'Want to spin instead?' : 'Already have a coupon?'}</button></form></>}
+          {campaignStep === 'wheel' && <><h2 id="campaign-dialog-title">Spin for your surprise!</h2><p>One spin per mobile number for this campaign.</p><div className="campaign-wheel-wrap"><span className="campaign-pointer" /><div className="campaign-wheel" style={{ transform: `rotate(${campaignWheelRotation}deg)` }}>{(societyCampaign.prizes || []).map((prize, index) => <span key={prize.discountPercentage} style={{ transform: `rotate(${index * 72 + 36}deg) translateY(-102px) rotate(${-index * 72 - 36}deg)` }}>{prize.discountPercentage}%</span>)}</div><button className="campaign-spin-button" type="button" onClick={spinSocietyWheel} disabled={campaignBusy}>{campaignBusy ? '…' : 'SPIN'}</button></div></>}
+          {campaignStep === 'result' && campaignEntry && <><div className="campaign-confetti" aria-hidden="true">{Array.from({ length: 14 }, (_, index) => <i key={index} />)}</div><div className="campaign-result-sparkle">✦</div><h2 id="campaign-dialog-title">{campaignEntry.claimStatus !== 'NOT_CLAIMED' || campaignEntry.redemptionStatus !== 'AVAILABLE' ? 'Your Misu surprise' : 'CONGRATULATIONS!'}</h2><p>You just won <strong>{campaignEntry.discountPercentage}% OFF!</strong></p><p>Your next Misu moment just got sweeter!</p><div className="campaign-coupon-card"><span>YOUR REWARD CODE</span><strong>{campaignEntry.couponCode}</strong><small>Valid until {new Date(campaignEntry.expiresAt).toLocaleDateString('en-IN')}</small></div>{campaignEntry.redemptionStatus !== 'AVAILABLE' ? <p className="campaign-error">This reward is {campaignEntry.redemptionStatus.toLowerCase()}.</p> : <button className="campaign-primary" type="button" onClick={loadCampaignProducts} disabled={campaignBusy}>{campaignBusy ? 'Loading…' : 'CLAIM MY REWARD'}</button>}</>}
+          {campaignStep === 'products' && <><h2 id="campaign-dialog-title">Make Your Misu Moment Special!</h2><p>Choose your favourite Misu box to claim your reward.</p><div className="campaign-product-list">{campaignProducts.map(product => <article key={product.id}><img src={product.imageUrl} alt={product.name} /><div><strong>{product.name}</strong><span>{preciseMoney(product.price)}</span><small>{product.shortDescription}</small></div><div className="campaign-quantity">{campaignQuantities[product.id] ? <><button type="button" aria-label={`Remove one ${product.name}`} onClick={() => setCampaignQuantities(old => ({ ...old, [product.id]: Math.max(0, (old[product.id] || 0) - 1) }))}>−</button><span>{campaignQuantities[product.id]}</span><button type="button" aria-label={`Add one ${product.name}`} onClick={() => setCampaignQuantities(old => ({ ...old, [product.id]: Math.min(30, (old[product.id] || 0) + 1) }))}>+</button></> : <button className="campaign-add-item" type="button" aria-label={`Add ${product.name} to reward order`} onClick={() => setCampaignQuantities(old => ({ ...old, [product.id]: 1 }))}>Add</button>}</div></article>)}</div>{!campaignProducts.length && <p className="campaign-error">Dessert boxes are temporarily unavailable. Please try again shortly.</p>}<p className="campaign-minimum">Minimum order: {societyCampaign.minQuantity} boxes. Selected: {campaignQuantityTotal}</p><button className="campaign-primary" type="button" disabled={!campaignProducts.length || campaignQuantityTotal < societyCampaign.minQuantity} onClick={() => setCampaignStep('details')}>CONTINUE · {preciseMoney(campaignSubtotal)}</button></>}
+          {campaignStep === 'details' && <><h2 id="campaign-dialog-title">Your reward order</h2><p>Reward for {campaignMobile}</p><form className="campaign-form" onSubmit={submitCampaignEnquiry}><label>Your name<input required minLength="2" maxLength="100" value={campaignCustomer.name} onChange={event => setCampaignCustomer({ ...campaignCustomer, name: event.target.value })} /></label><label>Mobile number<input value={campaignMobile} readOnly /></label><CampaignSelect label="Society" value={campaignSociety} options={societyCampaign.societies} onChange={setCampaignSociety} /><label>Flat number<input required maxLength={30} autoComplete="off" value={campaignCustomer.flatNumber} onChange={event => setCampaignCustomer({ ...campaignCustomer, flatNumber: event.target.value })} placeholder="e.g. A-1204" /></label><CampaignSelect label="Pickup or delivery" value={campaignCustomer.fulfilment} options={['Pickup', 'Delivery']} onChange={fulfilment => setCampaignCustomer(current => ({ ...current, fulfilment }))} />{campaignCustomer.fulfilment === 'Delivery' && <label>Delivery address<textarea required value={campaignCustomer.address} onChange={event => setCampaignCustomer({ ...campaignCustomer, address: event.target.value })} /></label>}<label>Optional instructions<textarea maxLength="500" value={campaignCustomer.notes} onChange={event => setCampaignCustomer({ ...campaignCustomer, notes: event.target.value })} /></label><div className="campaign-price-summary"><span>Subtotal <b>{preciseMoney(campaignSubtotal)}</b></span><span>{campaignEntry.discountPercentage}% discount <b>−{preciseMoney(campaignDiscount)}</b></span><strong>Estimated total <b>{preciseMoney(campaignSubtotal - campaignDiscount)}</b></strong></div><button className="campaign-primary" disabled={campaignBusy || campaignQuantityTotal < societyCampaign.minQuantity}>{campaignBusy ? 'Saving…' : 'CONTINUE TO WHATSAPP'}</button></form></>}
+          {campaignError && <p className="campaign-error" role="alert">{campaignError}</p>}
+          <p className="campaign-privacy-note">{campaignUseCoupon ? 'We use the mobile number linked to your coupon to prepare your order. No OTP is sent.' : 'Your number is used to prevent duplicate spins and prepare your order request. No OTP is sent.'}</p>
+        </section>
+      </div>}
 
       {modal === 'cart' && (
         <Modal onClose={close} className="cart-modal" showHeader={false}>
@@ -1064,7 +1227,7 @@ export default function Storefront() {
                     className="button button-dark btn-confirm-pay"
                     disabled={busy || !paymentId.trim()}
                   >
-                    {busy ? 'Registering Order…' : 'Verify & Send to WhatsApp'} <ArrowUpRight size={16} />
+                    {busy ? 'Registering Order…' : 'Submit UTR & Send to WhatsApp'} <ArrowUpRight size={16} />
                   </button>
                 </div>
               </form>
@@ -1077,9 +1240,9 @@ export default function Storefront() {
                 <div className="check-ring">
                   <CheckCircle2 size={44} />
                 </div>
-                <h3>Payment & Order Received!</h3>
+                <h3>Order Sent for Confirmation</h3>
                 <p>
-                  Order <strong>{currentOrderRef}</strong> with Payment ID <code>{paymentId}</code> is confirmed and sent to WhatsApp.
+                  Order <strong>{currentOrderRef}</strong> and UTR <code>{paymentId}</code> were sent to WhatsApp. We’ll confirm the payment shortly.
                 </p>
               </div>
 
@@ -1088,7 +1251,7 @@ export default function Storefront() {
                 <div className="summary-item"><span>Payment UTR</span><strong>{paymentId}</strong></div>
                 <div className="summary-item"><span>Customer</span><strong>{form.name} ({form.phone})</strong></div>
                 <div className="summary-item"><span>Fulfilment</span><strong>{form.fulfilment}</strong></div>
-                <div className="summary-item"><span>Total Paid</span><strong>{money(total)}</strong></div>
+                <div className="summary-item"><span>Order total</span><strong>{money(total)}</strong></div>
               </div>
 
               <div className="confirmed-review-callout">

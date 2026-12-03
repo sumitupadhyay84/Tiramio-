@@ -68,6 +68,20 @@ Update `DATABASE_URL`, `CORS_ORIGINS`, and `ADMIN_STATUS_SECRET` in `backend/.en
 psql "$DATABASE_URL" -f database/schema.sql
 ```
 
+### Society Special Spin & Win
+
+Apply the campaign migration after the base schema. It creates a live 15-day campaign with the Sanctuary, Tropical Garden and Terrace Home societies, the 5/10/15/20/50% prize weights, and a five-winner cap for the 50% prize:
+
+```bash
+psql "$DATABASE_URL" -f database/campaigns.sql
+```
+
+The migration inserts the initial campaign only once. Configure `DATABASE_URL` in the Next.js root `.env` as well as the backend environment; both runtimes should point to the same database. Keep `ADMIN_USERNAME`, `ADMIN_PASSWORD` and `ADMIN_STATUS_SECRET` aligned in both environments so the existing administrator login works across the campaign APIs. Manage campaign dates, prizes, participants, claims, redemption and CSV export at `/admin/campaigns`. The campaign uses `NEXT_PUBLIC_WHATSAPP_NUMBER` as the form default; the stored campaign WhatsApp number is what reward enquiries use.
+
+The campaign uses no OTP service. Its WhatsApp flow records a pending enquiry before redirecting and requires an admin to verify the claim and enter the confirmed order reference before redemption. This project does not currently receive WhatsApp Business webhooks, so inbound-message verification is manual. Analytics count campaign endpoint requests and persisted spins; they do not identify unique visitors.
+
+Run campaign rule tests with `npm test`, lint with `npm run lint`, and build with `npm run build`. Database concurrency and order-enquiry flows require a configured PostgreSQL database and are not covered by the local rule-only test suite.
+
 Start the API:
 
 ```bash

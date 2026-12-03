@@ -371,6 +371,7 @@ export default function AdminReviews() {
         </div>
 
         <div className="admin-header-actions">
+          <a href="/admin/campaigns" className="admin-btn admin-btn-ghost">Campaigns</a>
           <button onClick={openGlobalAuditLog} className="admin-btn admin-btn-ghost" title="View Append-Only Audit Log">
             <History size={14} /> Audit Log
           </button>

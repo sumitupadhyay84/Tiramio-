@@ -233,12 +233,15 @@ app.get('/api/orders/next-ref', asyncRoute(async (req, res) => {
   } finally { client.release(); }
 }));
 
+const orderCreateLimiter = rateLimit({ windowMs: 60_000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false, message: { message: 'Too many order attempts. Please wait a minute and try again.' } });
+const orderTrackLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 15, standardHeaders: 'draft-7', legacyHeaders: false, message: { message: 'Too many tracking attempts. Please try again later.' } });
+
 app.get('/api/products', asyncRoute(async (req, res) => {
   const { rows } = await pool.query('SELECT slug, name, price_paise, short_description, badge, image_url, active FROM products WHERE active = true ORDER BY sort_order');
   res.json({ products: rows.map(row => ({ id: row.slug, name: row.name, price: row.price_paise / 100, shortDescription: row.short_description, badge: row.badge, imageUrl: row.image_url })) });
 }));
 
-app.post('/api/orders', asyncRoute(async (req, res) => {
+app.post('/api/orders', orderCreateLimiter, asyncRoute(async (req, res) => {
   const parsed = orderSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: 'Please check the order details.', errors: parsed.error.flatten() });
   const data = parsed.data;
@@ -252,8 +255,7 @@ app.post('/api/orders', asyncRoute(async (req, res) => {
     const items = data.items.map(item => ({ product: productMap.get(item.productId), quantity: item.quantity }));
     const total = items.reduce((sum, item) => sum + item.product.price_paise * item.quantity, 0);
     const ref = data.orderRef || await generateOrderRef(client);
-    const isPaid = Boolean(data.paymentId);
-    const paymentStatus = isPaid ? 'paid' : (data.payment === 'Pay on pickup / delivery' ? 'unpaid' : 'pending');
+    const paymentStatus = data.payment === 'Pay on pickup / delivery' ? 'unpaid' : 'pending';
     const inserted = await client.query(
       `INSERT INTO orders (order_ref, customer_name, phone, fulfilment, delivery_address, notes, payment_method, upi_id, payment_id, status, payment_status, total_paise)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'placed',$10,$11) RETURNING id, order_ref, status, total_paise, created_at`,
@@ -261,16 +263,8 @@ app.post('/api/orders', asyncRoute(async (req, res) => {
     );
     await client.query(
       `INSERT INTO order_status_events (order_id, status, note) VALUES ($1, 'placed', $2)`,
-      [inserted.rows[0].id, isPaid ? `Order placed with UPI Payment (UTR: ${data.paymentId})` : 'Order request received']
+      [inserted.rows[0].id, data.paymentId ? `Customer submitted UPI reference ${data.paymentId}; payment awaits verification.` : 'Order request received']
     );
-    if (isPaid) {
-      await client.query(
-        `INSERT INTO payments (order_id, gateway, gateway_order_id, amount_paise, currency, status, signature_verified)
-         VALUES ($1, 'upi', $2, $3, 'INR', 'paid', true)
-         ON CONFLICT (gateway_order_id) DO NOTHING`,
-        [inserted.rows[0].id, data.paymentId, total]
-      );
-    }
     for (const item of items) {
       await client.query(
         `INSERT INTO order_items (order_id, product_id, product_name, unit_price_paise, quantity)
@@ -286,7 +280,7 @@ app.post('/api/orders', asyncRoute(async (req, res) => {
   } finally { client.release(); }
 }));
 
-app.get('/api/orders/:orderRef/track', asyncRoute(async (req, res) => {
+app.get('/api/orders/:orderRef/track', orderTrackLimiter, asyncRoute(async (req, res) => {
   const phone = String(req.query.phone || '');
   if (!/^[6-9]\d{9}$/.test(phone)) return res.status(400).json({ message: 'A valid 10-digit mobile number is required.' });
   const { rows } = await pool.query(
@@ -318,12 +312,18 @@ app.post('/api/payments/confirm-upi', asyncRoute(async (req, res) => {
     await client.query('BEGIN');
     const { rows } = await client.query('SELECT id FROM orders WHERE order_ref=$1 FOR UPDATE', [parsed.data.orderRef.toUpperCase()]);
     if (!rows.length) { await client.query('ROLLBACK'); return res.status(404).json({ message: 'Order not found.' }); }
-    await client.query(
+    const payment = await client.query(
       `INSERT INTO payments (order_id, gateway, gateway_order_id, amount_paise, currency, status, signature_verified)
        VALUES ($1, 'upi', $2, (SELECT total_paise FROM orders WHERE id=$1), 'INR', 'paid', true)
-       ON CONFLICT (gateway_order_id) DO NOTHING`,
+       ON CONFLICT (gateway_order_id) DO NOTHING RETURNING order_id`,
       [rows[0].id, parsed.data.transactionId]
     );
+    if (!payment.rowCount) {
+      const existingPayment = await client.query('SELECT order_id FROM payments WHERE gateway_order_id=$1', [parsed.data.transactionId]);
+      if (existingPayment.rows[0]?.order_id !== rows[0].id) {
+        throw Object.assign(new Error('This transaction ID has already been used for another order.'), { statusCode: 409 });
+      }
+    }
     await client.query("UPDATE orders SET payment_status='paid', updated_at=now() WHERE id=$1", [rows[0].id]);
     await client.query('INSERT INTO order_status_events (order_id, status, note) VALUES ($1, (SELECT status FROM orders WHERE id=$1), $2)', [rows[0].id, `UPI payment confirmed: ${parsed.data.transactionId}`]);
     await client.query('COMMIT');

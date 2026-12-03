@@ -7,7 +7,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "node --test backend/tests/*.test.mjs backend/tests/review.test.js"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
