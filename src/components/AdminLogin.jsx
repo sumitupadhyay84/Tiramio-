@@ -7,7 +7,17 @@ import { Lock, Key, ShieldCheck, AlertCircle, ArrowRight, ArrowLeft, Eye, EyeOff
 
 const api = process.env.NEXT_PUBLIC_API_URL || '';
 
-export default function AdminLogin({ redirectPath = '/admin/reviews' }) {
+function getSafeAdminRedirect(fallback = '/admin') {
+  if (typeof window === 'undefined') return fallback;
+  const params = new URLSearchParams(window.location.search);
+  const next = params.get('next');
+  if (next && next.startsWith('/admin') && !next.startsWith('//') && next !== '/admin/login') {
+    return next;
+  }
+  return fallback;
+}
+
+export default function AdminLogin({ redirectPath = '/admin' }) {
   const router = useRouter();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -19,6 +29,7 @@ export default function AdminLogin({ redirectPath = '/admin/reviews' }) {
 
   // Check if already authenticated
   useEffect(() => {
+    const targetPath = getSafeAdminRedirect(redirectPath);
     const existingToken = sessionStorage.getItem('dearmisu_admin_token');
     if (!existingToken) {
       setCheckingExisting(false);
@@ -31,7 +42,7 @@ export default function AdminLogin({ redirectPath = '/admin/reviews' }) {
     })
       .then(res => {
         if (res.ok) {
-          router.replace(redirectPath);
+          router.replace(targetPath);
         } else {
           sessionStorage.removeItem('dearmisu_admin_token');
           sessionStorage.removeItem('dearmisu_admin_role');
@@ -98,8 +109,8 @@ export default function AdminLogin({ redirectPath = '/admin/reviews' }) {
       sessionStorage.setItem('dearmisu_admin_token', data.token);
       sessionStorage.setItem('dearmisu_admin_role', data.admin?.role || 'administrator');
 
-      // Navigate to Review Management
-      window.location.assign(redirectPath);
+      // Navigate to the Administrative Portal (or requested section)
+      window.location.assign(getSafeAdminRedirect(redirectPath));
     } catch (err) {
       if (err.message.includes('fetch') || err.message.includes('NetworkError') || err.message.includes('Failed')) {
         setError('Unable to connect to the authentication server. Please check that the backend is running on ' + (api || 'the configured URL') + '.');
@@ -135,7 +146,7 @@ export default function AdminLogin({ redirectPath = '/admin/reviews' }) {
           </span>
           <h2>Dear Misu Management</h2>
           <p className="admin-auth-desc">
-            Please authenticate to access customer reviews, ratings & moderation controls.
+            Please authenticate to access the administrative portal, review moderation, and campaign controls.
           </p>
         </div>
 

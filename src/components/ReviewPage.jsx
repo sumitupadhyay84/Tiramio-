@@ -252,6 +252,9 @@ function ReviewFormInner() {
     if (form.customerPhone && !/^[6-9]\d{9}$/.test(form.customerPhone)) {
       errs.customerPhone = 'If providing a mobile number, enter a valid 10-digit number.';
     }
+    if (form.customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.customerEmail.trim())) {
+      errs.customerEmail = 'Please enter a valid email address.';
+    }
     setFieldErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -728,7 +731,7 @@ function ReviewFormInner() {
           </section>
 
           {/* STEP 7: DISPLAY NAME & OPTIONAL PURCHASE VERIFICATION */}
-          <section className={`rev-step-card ${fieldErrors.customerName || fieldErrors.customerPhone ? 'rev-error-anchor' : ''}`}>
+          <section className={`rev-step-card ${fieldErrors.customerName || fieldErrors.customerPhone || fieldErrors.customerEmail ? 'rev-error-anchor' : ''}`}>
             <div className="rev-step-header">
               <span className="rev-step-number">07</span>
               <div>
@@ -802,10 +805,15 @@ function ReviewFormInner() {
                     <input
                       id="rev-cust-email"
                       type="email"
+                      maxLength={120}
                       value={form.customerEmail}
                       onChange={e => updateField('customerEmail', e.target.value)}
                       placeholder="name@example.com (Never published)"
+                      className={fieldErrors.customerEmail ? 'rev-input-has-error' : ''}
                     />
+                    {fieldErrors.customerEmail && (
+                      <span className="rev-field-error-text">{fieldErrors.customerEmail}</span>
+                    )}
                   </div>
                 </>
               )}

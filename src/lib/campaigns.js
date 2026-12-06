@@ -1,6 +1,21 @@
 import crypto from 'node:crypto';
-import { getPool, withTransaction } from './pgDb.js';
+import { getPool, hasDatabase, withTransaction } from './pgDb.js';
 import { assertCampaignClaimCanRedeem, assertCampaignClaimCanVerify, assertCampaignCouponAvailable, DEFAULT_PRIZES, chooseWeightedPrize, normalizeCampaignFlatNumber, normalizeIndianMobile, validatePrizeConfiguration } from './campaignRules.mjs';
+import {
+  adminListCampaignsFile,
+  createCampaignEnquiryFile,
+  deleteCampaignFile,
+  getActiveCampaignFile,
+  getCampaignAnalyticsFile,
+  getCampaignParticipantsFile,
+  getCampaignProductsFile,
+  getEntryByCouponFile,
+  getEntryFile,
+  recordCampaignMetricFile,
+  saveCampaignFile,
+  spinCampaignFile,
+  updateCampaignClaimFile,
+} from './campaignsFileStore.js';
 export { chooseWeightedPrize, normalizeIndianMobile } from './campaignRules.mjs';
 
 const CAMPAIGN_FALLBACK_PRODUCTS = [
@@ -27,6 +42,7 @@ function publicEntry(row) {
 }
 
 export async function getActiveCampaign() {
+  if (!hasDatabase()) return getActiveCampaignFile();
   const { rows } = await getPool().query(
     `SELECT c.*,
        COALESCE((SELECT json_agg(s.name ORDER BY s.name) FROM campaign_societies s WHERE s.campaign_id=c.id), '[]') AS societies,
@@ -42,6 +58,7 @@ export async function getActiveCampaign() {
 }
 
 export async function recordCampaignMetric(campaignId, metric, amount = 1) {
+  if (!hasDatabase()) return recordCampaignMetricFile(campaignId, metric, amount);
   const allowed = new Set(['VISITS','MOBILE_SUBMISSIONS','VALID_MOBILE_SUBMISSIONS','INVALID_MOBILE_ATTEMPTS','CLAIM_BUTTON_CLICKS']);
   if (!allowed.has(metric)) return;
   await getPool().query(
@@ -52,6 +69,7 @@ export async function recordCampaignMetric(campaignId, metric, amount = 1) {
 }
 
 export async function getEntry(campaignId, mobile) {
+  if (!hasDatabase()) return getEntryFile(campaignId, mobile);
   const { rows } = await getPool().query(
     `SELECT e.mobile,e.society,e.coupon_code,e.spun_at,p.discount_percentage,c.expires_at,c.claim_status,
        CASE WHEN c.redemption_status='AVAILABLE' AND c.expires_at < now() THEN 'EXPIRED' ELSE c.redemption_status END AS redemption_status
@@ -63,6 +81,7 @@ export async function getEntry(campaignId, mobile) {
 }
 
 export async function getEntryByCoupon(campaignId, couponCode) {
+  if (!hasDatabase()) return getEntryByCouponFile(campaignId, couponCode);
   const { rows } = await getPool().query(
     `SELECT e.mobile,e.society,c.code AS coupon_code,e.spun_at,p.discount_percentage,c.expires_at,c.claim_status,
        CASE WHEN c.redemption_status='AVAILABLE' AND c.expires_at < now() THEN 'EXPIRED' ELSE c.redemption_status END AS redemption_status
@@ -75,6 +94,7 @@ export async function getEntryByCoupon(campaignId, couponCode) {
 }
 
 export async function spinCampaign({ campaignId, mobileInput, society }) {
+  if (!hasDatabase()) return spinCampaignFile({ campaignId, mobileInput, society });
   const mobile = normalizeIndianMobile(mobileInput);
   if (!mobile) throw Object.assign(new Error('Enter a valid 10-digit Indian mobile number.'), { statusCode: 400 });
   return withTransaction(async client => {
@@ -126,12 +146,14 @@ export async function spinCampaign({ campaignId, mobileInput, society }) {
 }
 
 export async function getCampaignProducts() {
+  if (!hasDatabase()) return getCampaignProductsFile();
   const { rows } = await getPool().query('SELECT slug AS id,name,price_paise,image_url AS "imageUrl",short_description AS "shortDescription" FROM products WHERE active ORDER BY sort_order');
   const products = rows.length ? rows : CAMPAIGN_FALLBACK_PRODUCTS;
   return products.map(row => ({ ...row, price: row.price_paise / 100 }));
 }
 
 export async function createCampaignEnquiry({ campaignId, body }) {
+  if (!hasDatabase()) return createCampaignEnquiryFile({ campaignId, body });
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw Object.assign(new Error('Check your reward request.'), { statusCode: 400 });
   const mobile = normalizeIndianMobile(body.mobile);
   if (!mobile) throw Object.assign(new Error('Enter a valid Indian mobile number.'), { statusCode: 400 });
@@ -207,6 +229,7 @@ export async function createCampaignEnquiry({ campaignId, body }) {
 }
 
 export async function adminListCampaigns() {
+  if (!hasDatabase()) return adminListCampaignsFile();
   const { rows } = await getPool().query(
     `SELECT c.*, COALESCE((SELECT json_agg(json_build_object('id',s.id,'name',s.name) ORDER BY s.name) FROM campaign_societies s WHERE s.campaign_id=c.id),'[]') societies,
      COALESCE((SELECT json_agg(json_build_object('id',p.id,'discountPercentage',p.discount_percentage,'probability',p.probability,'maxWinners',p.max_winners,'currentWinners',p.current_winners,'isEnabled',p.is_enabled) ORDER BY p.discount_percentage) FROM campaign_prizes p WHERE p.campaign_id=c.id),'[]') prizes
@@ -242,6 +265,7 @@ export function validateCampaignInput(input) {
 
 export async function saveCampaign(input, adminId, campaignId = null) {
   const data = validateCampaignInput(input);
+  if (!hasDatabase()) return saveCampaignFile(data, adminId, campaignId);
   return withTransaction(async client => {
     if (data.isActive) {
       await client.query("SELECT pg_advisory_xact_lock(hashtext('dearmisu-single-active-campaign'))");
@@ -287,6 +311,7 @@ export async function saveCampaign(input, adminId, campaignId = null) {
 }
 
 export async function deleteCampaign(campaignId) {
+  if (!hasDatabase()) return deleteCampaignFile(campaignId);
   return withTransaction(async client => {
     const { rows: campaigns } = await client.query(
       'SELECT id FROM campaigns WHERE id=$1 FOR UPDATE',
@@ -308,6 +333,7 @@ export async function deleteCampaign(campaignId) {
 }
 
 export async function getCampaignParticipants(campaignId, search = '', society = null, discount = null) {
+  if (!hasDatabase()) return getCampaignParticipantsFile(campaignId, search, society, discount);
   const { rows } = await getPool().query(
     `SELECT e.id,e.mobile,e.society,e.spun_at,e.coupon_code,p.discount_percentage,c.claim_status,
       CASE WHEN c.redemption_status='AVAILABLE' AND c.expires_at < now() THEN 'EXPIRED' ELSE c.redemption_status END AS redemption_status,c.expires_at,
@@ -322,6 +348,7 @@ export async function getCampaignParticipants(campaignId, search = '', society =
 }
 
 export async function getCampaignAnalytics(campaignId) {
+  if (!hasDatabase()) return getCampaignAnalyticsFile(campaignId);
   const { rows } = await getPool().query(
     `SELECT (SELECT count(*) FROM campaign_entries WHERE campaign_id=$1) spins,
       (SELECT count(*) FROM campaign_order_enquiries WHERE campaign_id=$1) enquiries,
@@ -338,6 +365,7 @@ export async function getCampaignAnalytics(campaignId) {
 }
 
 export async function updateCampaignClaim(campaignId, claimId, action, adminId, orderReference = '') {
+  if (!hasDatabase()) return updateCampaignClaimFile(campaignId, claimId, action, adminId, orderReference);
   return withTransaction(async client => {
     const { rows } = await client.query(
       `SELECT q.id,q.coupon_id,q.discount_paise,q.status AS enquiry_status,c.claim_status,c.redemption_status,c.expires_at FROM campaign_order_enquiries q JOIN campaign_coupons c ON c.id=q.coupon_id

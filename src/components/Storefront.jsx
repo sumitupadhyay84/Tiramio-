@@ -9,6 +9,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { AlertCircle, ArrowLeft, ArrowUpRight, CakeSlice, Check, CheckCircle2, CirclePlay, Coffee, Copy, Gift, Heart, Info, Instagram, Leaf, Mail, Menu, MessageCircle, Minus, Package, Phone, Plus, QrCode, ShoppingBag, Sparkles, Truck, X, Youtube } from 'lucide-react';
 import CustomerReviews from './CustomerReviews';
+import { normalizeCampaignFlatNumber, normalizeIndianMobile } from '@/lib/campaignRules.mjs';
 
 const productVisual = '/images/cocoa-dusted-tiramisu.webp';
 const productImages = {
@@ -26,6 +27,26 @@ const whatsapp = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '918433198122';
 const merchantUpi = process.env.NEXT_PUBLIC_MERCHANT_UPI_ID || '8433198122@ptsbi';
 const money = n => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 const preciseMoney = n => `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+function sanitizeCampaignPhoneInput(raw) {
+  const cleaned = String(raw || '').replace(/[^\d+\s-]/g, '');
+  const hasLeadingPlus = cleaned.startsWith('+');
+  const withoutExtraPlus = (hasLeadingPlus ? '+' : '') + cleaned.replace(/\+/g, '');
+  const digits = withoutExtraPlus.replace(/\D/g, '');
+  const maxDigits = hasLeadingPlus || (digits.startsWith('91') && digits.length > 10) ? 12 : 10;
+  if (digits.length <= maxDigits) return withoutExtraPlus;
+
+  let keptDigits = 0;
+  let result = '';
+  for (const ch of withoutExtraPlus) {
+    if (/\d/.test(ch)) {
+      if (keptDigits >= maxDigits) break;
+      keptDigits += 1;
+    }
+    result += ch;
+  }
+  return result;
+}
 
 function Reveal({ children, className = '', delay = 0 }) {
   const reduce = useReducedMotion();
@@ -195,11 +216,12 @@ export default function Storefront() {
   const [campaignSociety, setCampaignSociety] = useState('');
   const [campaignEntry, setCampaignEntry] = useState(null);
   const [campaignError, setCampaignError] = useState('');
+  const [campaignFieldErrors, setCampaignFieldErrors] = useState({});
   const [campaignBusy, setCampaignBusy] = useState(false);
   const [campaignWheelRotation, setCampaignWheelRotation] = useState(0);
   const [campaignProducts, setCampaignProducts] = useState([]);
   const [campaignQuantities, setCampaignQuantities] = useState({});
-  const [campaignCustomer, setCampaignCustomer] = useState({ name: '', flatNumber: '', fulfilment: 'Pickup', address: '', notes: '' });
+  const [campaignCustomer, setCampaignCustomer] = useState({ name: '', flatNumber: '', fulfilment: 'Pickup', address: '' });
   const headerRef = useRef(null);
   const heroRef = useRef(null);
 
@@ -209,16 +231,40 @@ export default function Storefront() {
     return () => { active = false; };
   }, []);
 
-  const startSocietyCampaign = () => { setCampaignPhone(''); setCampaignCouponCode(''); setCampaignUseCoupon(false); setCampaignMobile(''); setCampaignSociety(societyCampaign?.societies?.[0] || ''); setCampaignEntry(null); setCampaignCustomer({ name: '', flatNumber: '', fulfilment: 'Pickup', address: '', notes: '' }); setCampaignError(''); setCampaignStep('mobile'); };
+  const clearCampaignFieldError = field => {
+    setCampaignFieldErrors(prev => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+  const startSocietyCampaign = () => { setCampaignPhone(''); setCampaignCouponCode(''); setCampaignUseCoupon(false); setCampaignMobile(''); setCampaignSociety(societyCampaign?.societies?.[0] || ''); setCampaignEntry(null); setCampaignCustomer({ name: '', flatNumber: '', fulfilment: 'Pickup', address: '' }); setCampaignError(''); setCampaignFieldErrors({}); setCampaignStep('mobile'); };
   const checkCampaignMobile = async event => {
     event.preventDefault(); if (campaignBusy) return;
-    if (!campaignUseCoupon) {
-      const compactMobile = campaignPhone.trim().replace(/[\s-]/g, '');
-      if (!/^(?:[6-9]\d{9}|\+91[6-9]\d{9}|91[6-9]\d{9})$/.test(compactMobile)) { setCampaignError('Enter a valid Indian mobile number with 10 digits.'); return; }
+    const errs = {};
+    if (campaignUseCoupon) {
+      const code = campaignCouponCode.trim().toUpperCase();
+      if (!/^MISU-[A-F0-9]{20}$/.test(code)) {
+        errs.couponCode = 'Enter a valid coupon code (MISU- followed by 20 characters).';
+      }
+    } else {
+      if (!normalizeIndianMobile(campaignPhone)) {
+        errs.phone = 'Enter a valid 10-digit Indian mobile number starting with 6–9.';
+      }
+      if (!campaignSociety || !societyCampaign?.societies?.includes(campaignSociety)) {
+        errs.society = 'Please select your society.';
+      }
     }
+    if (Object.keys(errs).length > 0) {
+      setCampaignFieldErrors(errs);
+      setCampaignError(Object.values(errs)[0]);
+      return;
+    }
+    setCampaignFieldErrors({});
     setCampaignBusy(true); setCampaignError('');
     try {
-      const response = await fetch(`/api/campaigns/${societyCampaign.id}/check`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(campaignUseCoupon ? { couponCode: campaignCouponCode } : { mobile: campaignPhone }) });
+      const response = await fetch(`/api/campaigns/${societyCampaign.id}/check`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(campaignUseCoupon ? { couponCode: campaignCouponCode.trim().toUpperCase() } : { mobile: campaignPhone }) });
       const data = await response.json(); if (!response.ok) throw new Error(data.message || 'Check your mobile number.');
       setCampaignMobile(data.mobile);
       if (campaignUseCoupon && data.entry) { setCampaignEntry(data.entry); setCampaignSociety(data.entry.society); setCampaignStep('result'); }
@@ -260,9 +306,31 @@ export default function Storefront() {
   const campaignDiscount = Math.min(Math.floor(campaignSubtotalPaise * Number(campaignEntry?.discountPercentage || 0) / 100), Number(societyCampaign?.maxDiscount || 0) * 100) / 100;
   const submitCampaignEnquiry = async event => {
     event.preventDefault(); if (campaignBusy) return;
+    const errs = {};
+    const cleanName = campaignCustomer.name.trim();
+    if (cleanName.length < 2 || cleanName.length > 100 || /[\u0000-\u001f]/.test(cleanName) || !/[a-zA-Z\u00C0-\u024F\u0900-\u097F]/.test(cleanName)) {
+      errs.name = 'Enter your full name (2–100 characters).';
+    }
+    if (!campaignSociety || !societyCampaign?.societies?.includes(campaignSociety)) {
+      errs.society = 'Please choose a participating society.';
+    }
+    const cleanFlat = normalizeCampaignFlatNumber(campaignCustomer.flatNumber);
+    if (!cleanFlat || !/[a-zA-Z0-9]/.test(cleanFlat)) {
+      errs.flatNumber = 'Enter a valid flat or house number (e.g. A-1204).';
+    }
+    const cleanAddress = campaignCustomer.address.trim();
+    if (campaignCustomer.fulfilment === 'Delivery' && (cleanAddress.length < 5 || cleanAddress.length > 500)) {
+      errs.address = 'Enter a complete delivery address (5–500 characters).';
+    }
+    if (Object.keys(errs).length > 0) {
+      setCampaignFieldErrors(errs);
+      setCampaignError(Object.values(errs)[0]);
+      return;
+    }
+    setCampaignFieldErrors({});
     setCampaignBusy(true); setCampaignError('');
     try {
-      const response = await fetch(`/api/campaigns/${societyCampaign.id}/enquiry`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mobile: campaignMobile, society: campaignSociety, couponCode: campaignEntry.couponCode, customerName: campaignCustomer.name, flatNumber: campaignCustomer.flatNumber, fulfilment: campaignCustomer.fulfilment, address: campaignCustomer.address, notes: campaignCustomer.notes, items: campaignProducts.filter(product => campaignQuantities[product.id] > 0).map(product => ({ productId: product.id, quantity: campaignQuantities[product.id] })) }) });
+      const response = await fetch(`/api/campaigns/${societyCampaign.id}/enquiry`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mobile: campaignMobile, society: campaignSociety, couponCode: campaignEntry.couponCode, customerName: cleanName, flatNumber: cleanFlat, fulfilment: campaignCustomer.fulfilment, address: campaignCustomer.fulfilment === 'Delivery' ? cleanAddress : '', items: campaignProducts.filter(product => campaignQuantities[product.id] > 0).map(product => ({ productId: product.id, quantity: campaignQuantities[product.id] })) }) });
       const data = await response.json(); if (!response.ok) throw new Error(data.message || 'Unable to save your request.');
       window.location.assign(data.whatsappUrl);
     } catch (error) { setCampaignError(error.message); } finally { setCampaignBusy(false); }
@@ -533,9 +601,10 @@ export default function Storefront() {
   const handleProceedToPayment = async (e) => {
     e.preventDefault();
     if (!count || busy) return;
-    if (!form.name.trim()) return message('Please enter your name.');
-    if (!/^[6-9]\d{9}$/.test(form.phone)) return message('Please enter a valid 10-digit Indian mobile number.');
-    if (form.fulfilment === 'Delivery' && !form.address.trim()) return message('Please add your delivery address.');
+    const cleanName = form.name.trim();
+    if (cleanName.length < 2 || cleanName.length > 80) return message('Please enter your full name (at least 2 characters).');
+    if (!/^[6-9]\d{9}$/.test(form.phone)) return message('Please enter a valid 10-digit Indian mobile number starting with 6–9.');
+    if (form.fulfilment === 'Delivery' && form.address.trim().length < 5) return message('Please enter a complete delivery address (at least 5 characters).');
 
     setBusy(true);
     try {
@@ -628,9 +697,11 @@ export default function Storefront() {
 
   async function trackOrder(event) {
     event.preventDefault(); setTracking(null); setTrackingError('');
+    const cleanRef = trackingForm.orderId.trim().toUpperCase();
+    if (!cleanRef || cleanRef.length < 4) return setTrackingError('Enter a valid order reference (e.g. DEAR-2048).');
     if (!/^[6-9]\d{9}$/.test(trackingForm.phone)) return setTrackingError('Enter the 10-digit mobile number used for the order.');
     try {
-      const response = await fetch(`${api}/api/orders/${encodeURIComponent(trackingForm.orderId.trim())}/track?phone=${encodeURIComponent(trackingForm.phone)}`);
+      const response = await fetch(`${api}/api/orders/${encodeURIComponent(cleanRef)}/track?phone=${encodeURIComponent(trackingForm.phone)}`);
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || 'We could not find that order.');
       setTracking(data);
@@ -924,11 +995,245 @@ export default function Storefront() {
         <section className="campaign-dialog" role="dialog" aria-modal="true" aria-labelledby="campaign-dialog-title">
           <button className="campaign-close" type="button" onClick={() => !campaignBusy && setCampaignStep('')} aria-label="Close">×</button>
           <div className="campaign-dialog-kicker">DEAR MISU · SOCIETY SPECIAL</div>
-          {campaignStep === 'mobile' && <><h2 id="campaign-dialog-title">{campaignUseCoupon ? 'Use your Misu coupon' : 'Your Little Misu Surprise Awaits!'}</h2><p>{campaignUseCoupon ? 'Enter your coupon code to retrieve your reward.' : 'Enter your mobile number to unlock your surprise.'}</p><form onSubmit={checkCampaignMobile} className="campaign-form">{campaignUseCoupon ? <label>Coupon code<input type="text" autoComplete="off" maxLength="40" placeholder="MISU-…" value={campaignCouponCode} onChange={event => setCampaignCouponCode(event.target.value.toUpperCase())} required /></label> : <><label>Mobile number<input type="tel" autoComplete="tel-national" inputMode="tel" maxLength="16" placeholder="+91 98765 43210" value={campaignPhone} onChange={event => setCampaignPhone(event.target.value)} required /></label><CampaignSelect label="Your society" value={campaignSociety} options={societyCampaign.societies} onChange={setCampaignSociety} /></>}<button disabled={campaignBusy}>{campaignBusy ? 'Checking…' : campaignUseCoupon ? 'USE MY COUPON' : 'CONTINUE TO SPIN'}</button><button type="button" className="campaign-mode-toggle" onClick={() => { setCampaignUseCoupon(value => !value); setCampaignError(''); }}>{campaignUseCoupon ? 'Want to spin instead?' : 'Already have a coupon?'}</button></form></>}
+          {campaignStep === 'mobile' && (
+            <>
+              <h2 id="campaign-dialog-title">{campaignUseCoupon ? 'Use your Misu coupon' : 'Your Little Misu Surprise Awaits!'}</h2>
+              <p>{campaignUseCoupon ? 'Enter your coupon code to retrieve your reward.' : 'Enter your mobile number to unlock your surprise.'}</p>
+              <form onSubmit={checkCampaignMobile} className="campaign-form" noValidate>
+                {campaignUseCoupon ? (
+                  <label>
+                    Coupon code
+                    <input
+                      type="text"
+                      autoComplete="off"
+                      maxLength={25}
+                      placeholder="MISU-…"
+                      className={campaignFieldErrors.couponCode ? 'is-invalid' : ''}
+                      aria-invalid={Boolean(campaignFieldErrors.couponCode)}
+                      value={campaignCouponCode}
+                      onChange={event => {
+                        const sanitized = event.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 25);
+                        setCampaignCouponCode(sanitized);
+                        clearCampaignFieldError('couponCode');
+                        if (campaignError) setCampaignError('');
+                      }}
+                      required
+                    />
+                    {campaignFieldErrors.couponCode && <span className="campaign-field-error">{campaignFieldErrors.couponCode}</span>}
+                  </label>
+                ) : (
+                  <>
+                    <label>
+                      Mobile number
+                      <input
+                        type="tel"
+                        autoComplete="tel-national"
+                        inputMode="tel"
+                        maxLength={14}
+                        placeholder="98765 43210"
+                        className={campaignFieldErrors.phone ? 'is-invalid' : ''}
+                        aria-invalid={Boolean(campaignFieldErrors.phone)}
+                        value={campaignPhone}
+                        onChange={event => {
+                          setCampaignPhone(sanitizeCampaignPhoneInput(event.target.value));
+                          clearCampaignFieldError('phone');
+                          if (campaignError) setCampaignError('');
+                        }}
+                        required
+                      />
+                      {campaignFieldErrors.phone ? (
+                        <span className="campaign-field-error">{campaignFieldErrors.phone}</span>
+                      ) : (
+                        <span className="campaign-field-hint">10-digit Indian mobile number starting with 6–9</span>
+                      )}
+                    </label>
+                    <CampaignSelect
+                      label="Your society"
+                      value={campaignSociety}
+                      options={societyCampaign.societies}
+                      onChange={value => {
+                        setCampaignSociety(value);
+                        clearCampaignFieldError('society');
+                        if (campaignError) setCampaignError('');
+                      }}
+                    />
+                  </>
+                )}
+                <button type="submit" className="campaign-primary" disabled={campaignBusy}>
+                  {campaignBusy ? 'Checking…' : campaignUseCoupon ? 'USE MY COUPON' : 'CONTINUE TO SPIN'}
+                </button>
+                <button
+                  type="button"
+                  className="campaign-mode-toggle"
+                  onClick={() => {
+                    setCampaignUseCoupon(value => !value);
+                    setCampaignError('');
+                    setCampaignFieldErrors({});
+                  }}
+                >
+                  {campaignUseCoupon ? 'Want to spin instead?' : 'Already have a coupon?'}
+                </button>
+              </form>
+            </>
+          )}
           {campaignStep === 'wheel' && <><h2 id="campaign-dialog-title">Spin for your surprise!</h2><p>One spin per mobile number for this campaign.</p><div className="campaign-wheel-wrap"><span className="campaign-pointer" /><div className="campaign-wheel" style={{ transform: `rotate(${campaignWheelRotation}deg)` }}>{(societyCampaign.prizes || []).map((prize, index) => <span key={prize.discountPercentage} style={{ transform: `rotate(${index * 72 + 36}deg) translateY(-102px) rotate(${-index * 72 - 36}deg)` }}>{prize.discountPercentage}%</span>)}</div><button className="campaign-spin-button" type="button" onClick={spinSocietyWheel} disabled={campaignBusy}>{campaignBusy ? '…' : 'SPIN'}</button></div></>}
           {campaignStep === 'result' && campaignEntry && <><div className="campaign-confetti" aria-hidden="true">{Array.from({ length: 14 }, (_, index) => <i key={index} />)}</div><div className="campaign-result-sparkle">✦</div><h2 id="campaign-dialog-title">{campaignEntry.claimStatus !== 'NOT_CLAIMED' || campaignEntry.redemptionStatus !== 'AVAILABLE' ? 'Your Misu surprise' : 'CONGRATULATIONS!'}</h2><p>You just won <strong>{campaignEntry.discountPercentage}% OFF!</strong></p><p>Your next Misu moment just got sweeter!</p><div className="campaign-coupon-card"><span>YOUR REWARD CODE</span><strong>{campaignEntry.couponCode}</strong><small>Valid until {new Date(campaignEntry.expiresAt).toLocaleDateString('en-IN')}</small></div>{campaignEntry.redemptionStatus !== 'AVAILABLE' ? <p className="campaign-error">This reward is {campaignEntry.redemptionStatus.toLowerCase()}.</p> : <button className="campaign-primary" type="button" onClick={loadCampaignProducts} disabled={campaignBusy}>{campaignBusy ? 'Loading…' : 'CLAIM MY REWARD'}</button>}</>}
           {campaignStep === 'products' && <><h2 id="campaign-dialog-title">Make Your Misu Moment Special!</h2><p>Choose your favourite Misu box to claim your reward.</p><div className="campaign-product-list">{campaignProducts.map(product => <article key={product.id}><img src={product.imageUrl} alt={product.name} /><div><strong>{product.name}</strong><span>{preciseMoney(product.price)}</span><small>{product.shortDescription}</small></div><div className="campaign-quantity">{campaignQuantities[product.id] ? <><button type="button" aria-label={`Remove one ${product.name}`} onClick={() => setCampaignQuantities(old => ({ ...old, [product.id]: Math.max(0, (old[product.id] || 0) - 1) }))}>−</button><span>{campaignQuantities[product.id]}</span><button type="button" aria-label={`Add one ${product.name}`} onClick={() => setCampaignQuantities(old => ({ ...old, [product.id]: Math.min(30, (old[product.id] || 0) + 1) }))}>+</button></> : <button className="campaign-add-item" type="button" aria-label={`Add ${product.name} to reward order`} onClick={() => setCampaignQuantities(old => ({ ...old, [product.id]: 1 }))}>Add</button>}</div></article>)}</div>{!campaignProducts.length && <p className="campaign-error">Dessert boxes are temporarily unavailable. Please try again shortly.</p>}<p className="campaign-minimum">Minimum order: {societyCampaign.minQuantity} boxes. Selected: {campaignQuantityTotal}</p><button className="campaign-primary" type="button" disabled={!campaignProducts.length || campaignQuantityTotal < societyCampaign.minQuantity} onClick={() => setCampaignStep('details')}>CONTINUE · {preciseMoney(campaignSubtotal)}</button></>}
-          {campaignStep === 'details' && <><h2 id="campaign-dialog-title">Your reward order</h2><p>Reward for {campaignMobile}</p><form className="campaign-form" onSubmit={submitCampaignEnquiry}><label>Your name<input required minLength="2" maxLength="100" value={campaignCustomer.name} onChange={event => setCampaignCustomer({ ...campaignCustomer, name: event.target.value })} /></label><label>Mobile number<input value={campaignMobile} readOnly /></label><CampaignSelect label="Society" value={campaignSociety} options={societyCampaign.societies} onChange={setCampaignSociety} /><label>Flat number<input required maxLength={30} autoComplete="off" value={campaignCustomer.flatNumber} onChange={event => setCampaignCustomer({ ...campaignCustomer, flatNumber: event.target.value })} placeholder="e.g. A-1204" /></label><CampaignSelect label="Pickup or delivery" value={campaignCustomer.fulfilment} options={['Pickup', 'Delivery']} onChange={fulfilment => setCampaignCustomer(current => ({ ...current, fulfilment }))} />{campaignCustomer.fulfilment === 'Delivery' && <label>Delivery address<textarea required value={campaignCustomer.address} onChange={event => setCampaignCustomer({ ...campaignCustomer, address: event.target.value })} /></label>}<label>Optional instructions<textarea maxLength="500" value={campaignCustomer.notes} onChange={event => setCampaignCustomer({ ...campaignCustomer, notes: event.target.value })} /></label><div className="campaign-price-summary"><span>Subtotal <b>{preciseMoney(campaignSubtotal)}</b></span><span>{campaignEntry.discountPercentage}% discount <b>−{preciseMoney(campaignDiscount)}</b></span><strong>Estimated total <b>{preciseMoney(campaignSubtotal - campaignDiscount)}</b></strong></div><button className="campaign-primary" disabled={campaignBusy || campaignQuantityTotal < societyCampaign.minQuantity}>{campaignBusy ? 'Saving…' : 'CONTINUE TO WHATSAPP'}</button></form></>}
+          {campaignStep === 'details' && (
+            <>
+              <h2 id="campaign-dialog-title">Your reward order</h2>
+              <div className="campaign-reward-pill">
+                <span><Gift size={13} /> {campaignEntry.discountPercentage}% OFF</span>
+                <i aria-hidden="true">·</i>
+                <span>{campaignQuantityTotal} {campaignQuantityTotal === 1 ? 'box' : 'boxes'}</span>
+                <i aria-hidden="true">·</i>
+                <span>{campaignMobile}</span>
+              </div>
+              <form className="campaign-form campaign-details-form" onSubmit={submitCampaignEnquiry} noValidate>
+                <div className="campaign-form-row">
+                  <label>
+                    Your name
+                    <input
+                      required
+                      minLength={2}
+                      maxLength={100}
+                      placeholder="Enter your full name"
+                      className={campaignFieldErrors.name ? 'is-invalid' : ''}
+                      aria-invalid={Boolean(campaignFieldErrors.name)}
+                      value={campaignCustomer.name}
+                      onChange={event => {
+                        setCampaignCustomer({ ...campaignCustomer, name: event.target.value });
+                        clearCampaignFieldError('name');
+                        if (campaignError) setCampaignError('');
+                      }}
+                    />
+                    {campaignFieldErrors.name && <span className="campaign-field-error">{campaignFieldErrors.name}</span>}
+                  </label>
+                  <label>
+                    Mobile number
+                    <input
+                      className="campaign-readonly-input"
+                      value={campaignMobile}
+                      readOnly
+                      tabIndex={-1}
+                      aria-label="Verified mobile number"
+                    />
+                  </label>
+                </div>
+
+                <div className="campaign-form-row">
+                  <CampaignSelect
+                    label="Society"
+                    value={campaignSociety}
+                    options={societyCampaign.societies}
+                    onChange={value => {
+                      setCampaignSociety(value);
+                      clearCampaignFieldError('society');
+                      if (campaignError) setCampaignError('');
+                    }}
+                  />
+                  <label>
+                    Flat number
+                    <input
+                      required
+                      maxLength={30}
+                      autoComplete="off"
+                      className={campaignFieldErrors.flatNumber ? 'is-invalid' : ''}
+                      aria-invalid={Boolean(campaignFieldErrors.flatNumber)}
+                      value={campaignCustomer.flatNumber}
+                      onChange={event => {
+                        setCampaignCustomer({ ...campaignCustomer, flatNumber: event.target.value });
+                        clearCampaignFieldError('flatNumber');
+                        if (campaignError) setCampaignError('');
+                      }}
+                      placeholder="e.g. A-1204"
+                    />
+                    {campaignFieldErrors.flatNumber && <span className="campaign-field-error">{campaignFieldErrors.flatNumber}</span>}
+                  </label>
+                </div>
+
+                <div className="campaign-field-group">
+                  <span className="campaign-select-label">Pickup or delivery</span>
+                  <div className="campaign-fulfilment-toggle" role="radiogroup" aria-label="Pickup or delivery">
+                    {[
+                      { value: 'Pickup', label: 'Pickup', icon: Package },
+                      { value: 'Delivery', label: 'Delivery', icon: Truck },
+                    ].map(opt => {
+                      const Icon = opt.icon;
+                      const active = campaignCustomer.fulfilment === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          className={`campaign-fulfilment-option ${active ? 'is-active' : ''}`}
+                          onClick={() => {
+                            setCampaignCustomer(current => ({ ...current, fulfilment: opt.value }));
+                            clearCampaignFieldError('address');
+                            if (campaignError) setCampaignError('');
+                          }}
+                        >
+                          <Icon size={14} />
+                          <span>{opt.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {campaignCustomer.fulfilment === 'Delivery' && (
+                  <label>
+                    Delivery address
+                    <textarea
+                      required
+                      minLength={5}
+                      maxLength={500}
+                      rows={2}
+                      placeholder="Tower / wing, landmark, or gate instructions"
+                      className={campaignFieldErrors.address ? 'is-invalid' : ''}
+                      aria-invalid={Boolean(campaignFieldErrors.address)}
+                      value={campaignCustomer.address}
+                      onChange={event => {
+                        setCampaignCustomer({ ...campaignCustomer, address: event.target.value });
+                        clearCampaignFieldError('address');
+                        if (campaignError) setCampaignError('');
+                      }}
+                    />
+                    {campaignFieldErrors.address && <span className="campaign-field-error">{campaignFieldErrors.address}</span>}
+                  </label>
+                )}
+
+                <div className="campaign-price-summary">
+                  <span>Subtotal <b>{preciseMoney(campaignSubtotal)}</b></span>
+                  <span className="campaign-price-discount">
+                    {campaignEntry.discountPercentage}% reward discount <b>−{preciseMoney(campaignDiscount)}</b>
+                  </span>
+                  <strong>
+                    Estimated total <b>{preciseMoney(campaignSubtotal - campaignDiscount)}</b>
+                  </strong>
+                </div>
+
+                <div className="campaign-details-actions">
+                  <button
+                    type="button"
+                    className="campaign-edit-order"
+                    onClick={() => { setCampaignError(''); setCampaignStep('products'); }}
+                    disabled={campaignBusy}
+                  >
+                    <ArrowLeft size={14} /> Change boxes
+                  </button>
+                  <button
+                    className="campaign-primary campaign-whatsapp-cta"
+                    disabled={campaignBusy || campaignQuantityTotal < societyCampaign.minQuantity}
+                  >
+                    <MessageCircle size={15} />
+                    {campaignBusy ? 'Saving…' : 'CONTINUE TO WHATSAPP'}
+                  </button>
+                </div>
+              </form>
+            </>
+          )}
           {campaignError && <p className="campaign-error" role="alert">{campaignError}</p>}
           <p className="campaign-privacy-note">{campaignUseCoupon ? 'We use the mobile number linked to your coupon to prepare your order. No OTP is sent.' : 'Your number is used to prevent duplicate spins and prepare your order request. No OTP is sent.'}</p>
         </section>

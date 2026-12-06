@@ -1,8 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { assertCampaignClaimCanRedeem, assertCampaignClaimCanVerify, assertCampaignCouponAvailable, chooseWeightedPrize, normalizeCampaignFlatNumber, normalizeIndianMobile, validatePrizeConfiguration } from '../../src/lib/campaignRules.mjs';
 
-const { validateCampaignInput } = await import('../../src/lib/campaigns.js');
+const {
+  adminListCampaigns,
+  createCampaignEnquiry,
+  deleteCampaign,
+  getActiveCampaign,
+  getCampaignAnalytics,
+  getCampaignParticipants,
+  saveCampaign,
+  spinCampaign,
+  updateCampaignClaim,
+  validateCampaignInput,
+} = await import('../../src/lib/campaigns.js');
 
 test('normalizes accepted Indian mobile formats', () => {
   const cases = [
@@ -116,5 +130,110 @@ test('campaign settings validate monetary values, flags, phone, societies, and p
   assert.equal(validateCampaignInput(valid).isActive, false);
   for (const invalid of [null, [], { ...valid, startAt: null }, { ...valid, endAt: '' }, { ...valid, minOrderValue: 'not-money' }, { ...valid, minOrderValue: ' ' }, { ...valid, minQuantity: true }, { ...valid, maxDiscount: Infinity }, { ...valid, isActive: 'false' }, { ...valid, allowStacking: 'true' }, { ...valid, whatsappNumber: 'call 918433198122' }, { ...valid, whatsappNumber: '++918433198122' }, { ...valid, societies: [{ name: 'Sanctuary' }] }, { ...valid, prizes: [null, valid.prizes[1]] }, { ...valid, prizes: [{ ...valid.prizes[0], probability: ' ' }, valid.prizes[1]] }, { ...valid, prizes: [{ ...valid.prizes[0], isEnabled: 'false' }, valid.prizes[1]] }, { ...valid, prizes: [{ ...valid.prizes[0], maxWinners: 2_147_483_648 }, valid.prizes[1]] }]) {
     assert.throws(() => validateCampaignInput(invalid), { statusCode: 400 });
+  }
+});
+
+test('local JSON campaign store saves, activates, spins, claims, redeems, and deletes draft campaigns without PostgreSQL', async () => {
+  const originalCwd = process.cwd();
+  const originalDbUrl = process.env.DATABASE_URL;
+  const originalPgUrl = process.env.POSTGRES_URL;
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'dearmisu-campaigns-test-'));
+  delete process.env.DATABASE_URL;
+  delete process.env.POSTGRES_URL;
+  process.chdir(tempRoot);
+
+  try {
+    const now = Date.now();
+    const startAt = new Date(now - 60_000).toISOString();
+    const endAt = new Date(now + 15 * 86_400_000).toISOString();
+
+    const draft = await saveCampaign({
+      name: 'Draft Campaign',
+      startAt,
+      endAt,
+      isActive: false,
+      whatsappNumber: '918433198122',
+      societies: ['Sanctuary'],
+      minQuantity: 3,
+      minOrderValue: 1299,
+      maxDiscount: 1100,
+      couponValidityDays: 15,
+      allowStacking: false,
+      prizes: [
+        { discountPercentage: 5, probability: 50, maxWinners: '', isEnabled: true },
+        { discountPercentage: 10, probability: 50, maxWinners: 5, isEnabled: true },
+      ],
+    }, 'admin');
+    assert.ok(draft.id);
+    assert.equal(await getActiveCampaign(), null);
+
+    await deleteCampaign(draft.id);
+    assert.equal((await adminListCampaigns()).length, 0);
+
+    const active = await saveCampaign({
+      name: 'Dear Misu – Society Special Spin & Win',
+      startAt,
+      endAt,
+      isActive: true,
+      whatsappNumber: '918433198122',
+      societies: ['Sanctuary', 'Tropical Garden', 'Terrace Home'],
+      minQuantity: 3,
+      minOrderValue: 1299,
+      maxDiscount: 1100,
+      couponValidityDays: 15,
+      allowStacking: false,
+      prizes: [
+        { discountPercentage: 5, probability: 40, maxWinners: '', isEnabled: true },
+        { discountPercentage: 10, probability: 30, maxWinners: '', isEnabled: true },
+        { discountPercentage: 15, probability: 20, maxWinners: '', isEnabled: true },
+        { discountPercentage: 20, probability: 8, maxWinners: '', isEnabled: true },
+        { discountPercentage: 50, probability: 2, maxWinners: 5, isEnabled: true },
+      ],
+    }, 'admin');
+
+    const listed = await adminListCampaigns();
+    assert.equal(listed.length, 1);
+    assert.equal(listed[0].is_active, true);
+    assert.equal(listed[0].prizes.length, 5);
+
+    const live = await getActiveCampaign();
+    assert.equal(live.id, active.id);
+
+    const spun = await spinCampaign({ campaignId: active.id, mobileInput: '9876543210', society: 'Sanctuary' });
+    assert.equal(spun.alreadyPlayed, false);
+    assert.ok(spun.entry.couponCode.startsWith('MISU-'));
+
+    const enquiry = await createCampaignEnquiry({
+      campaignId: active.id,
+      body: {
+        mobile: '9876543210',
+        flatNumber: 'A-402',
+        customerName: 'Aarav Patel',
+        fulfilment: 'Pickup',
+        society: 'Sanctuary',
+        couponCode: spun.entry.couponCode,
+        items: [{ productId: 'classic', quantity: 3 }],
+      },
+    });
+    assert.ok(enquiry.enquiryId);
+
+    const participants = await getCampaignParticipants(active.id, '', null, null);
+    assert.equal(participants.length, 1);
+    assert.equal(participants[0].claims.length, 1);
+
+    await updateCampaignClaim(active.id, enquiry.enquiryId, 'verify', 'admin');
+    await updateCampaignClaim(active.id, enquiry.enquiryId, 'redeem', 'admin', 'DEAR-3001');
+
+    const analytics = await getCampaignAnalytics(active.id);
+    assert.equal(analytics.spins, '1');
+    assert.equal(analytics.verified_claims, '1');
+    assert.equal(analytics.redeemed, '1');
+
+    await assert.rejects(() => deleteCampaign(active.id), { statusCode: 409 });
+  } finally {
+    process.chdir(originalCwd);
+    if (originalDbUrl !== undefined) process.env.DATABASE_URL = originalDbUrl;
+    if (originalPgUrl !== undefined) process.env.POSTGRES_URL = originalPgUrl;
+    fs.rmSync(tempRoot, { recursive: true, force: true });
   }
 });

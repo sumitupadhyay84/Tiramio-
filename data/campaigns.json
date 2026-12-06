@@ -1,0 +1,248 @@
+{
+  "campaigns": [
+    {
+      "id": "27335cf4-4a20-4902-acaa-bf80264a8483",
+      "name": "Dear Misu – Society Special Spin & Win",
+      "start_at": "2026-12-03T20:14:15.790Z",
+      "end_at": "2026-12-18T20:15:15.790Z",
+      "is_active": true,
+      "whatsapp_number": "918433198122",
+      "min_quantity": 3,
+      "min_order_paise": 129900,
+      "max_discount_paise": 110000,
+      "coupon_validity_days": 15,
+      "allow_stacking": false,
+      "created_at": "2026-12-03T20:15:15.816Z",
+      "updated_at": "2026-12-03T20:15:15.816Z"
+    }
+  ],
+  "societies": [
+    {
+      "id": "f91f6f2b-98e1-4ee3-a01e-d726618f4c23",
+      "campaign_id": "27335cf4-4a20-4902-acaa-bf80264a8483",
+      "name": "Sanctuary"
+    },
+    {
+      "id": "b4711fdd-c5a3-47ad-80a1-f1de98b27efc",
+      "campaign_id": "27335cf4-4a20-4902-acaa-bf80264a8483",
+      "name": "Tropical Garden"
+    },
+    {
+      "id": "49142efb-bcb1-48a5-b8e6-f9ddfcf79762",
+      "campaign_id": "27335cf4-4a20-4902-acaa-bf80264a8483",
+      "name": "Terrace Home"
+    }
+  ],
+  "prizes": [
+    {
+      "id": "f8213773-e329-4fef-85a6-2bdb032dde88",
+      "campaign_id": "27335cf4-4a20-4902-acaa-bf80264a8483",
+      "discount_percentage": 5,
+      "probability": 40,
+      "max_winners": null,
+      "current_winners": 0,
+      "is_enabled": true
+    },
+    {
+      "id": "1197ab42-e961-4a1e-964b-a95ea7376c8d",
+      "campaign_id": "27335cf4-4a20-4902-acaa-bf80264a8483",
+      "discount_percentage": 10,
+      "probability": 30,
+      "max_winners": null,
+      "current_winners": 1,
+      "is_enabled": true
+    },
+    {
+      "id": "08e96352-3674-49ee-8314-0f0f991adc8a",
+      "campaign_id": "27335cf4-4a20-4902-acaa-bf80264a8483",
+      "discount_percentage": 15,
+      "probability": 20,
+      "max_winners": null,
+      "current_winners": 1,
+      "is_enabled": true
+    },
+    {
+      "id": "755e902c-7c35-4119-897f-cc17036b97a3",
+      "campaign_id": "27335cf4-4a20-4902-acaa-bf80264a8483",
+      "discount_percentage": 20,
+      "probability": 8,
+      "max_winners": null,
+      "current_winners": 0,
+      "is_enabled": true
+    },
+    {
+      "id": "b04267a9-d62a-4962-ba7e-2b2edd59e181",
+      "campaign_id": "27335cf4-4a20-4902-acaa-bf80264a8483",
+      "discount_percentage": 50,
+      "probability": 2,
+      "max_winners": 5,
+      "current_winners": 0,
+      "is_enabled": true
+    }
+  ],
+  "entries": [
+    {
+      "id": "046cb6c7-fab5-4a06-b2e8-4595dc1f911b",
+      "campaign_id": "27335cf4-4a20-4902-acaa-bf80264a8483",
+      "mobile": "+919876543210",
+      "society": "Sanctuary",
+      "prize_id": "1197ab42-e961-4a1e-964b-a95ea7376c8d",
+      "coupon_code": "MISU-0EF3558C9CFDD6EB671E",
+      "spun_at": "2026-12-03T20:15:15.843Z"
+    },
+    {
+      "id": "f91ffd6a-1ed2-43ed-be17-984bf7d87878",
+      "campaign_id": "27335cf4-4a20-4902-acaa-bf80264a8483",
+      "mobile": "+918433198122",
+      "society": "Tropical Garden",
+      "prize_id": "08e96352-3674-49ee-8314-0f0f991adc8a",
+      "coupon_code": "MISU-2ADDC0EE5C563C417FCD",
+      "spun_at": "2026-12-03T20:20:15.582Z"
+    }
+  ],
+  "coupons": [
+    {
+      "id": "be30aa8e-c987-4ef7-98fd-c45deb4767d9",
+      "entry_id": "046cb6c7-fab5-4a06-b2e8-4595dc1f911b",
+      "code": "MISU-0EF3558C9CFDD6EB671E",
+      "claim_status": "VERIFIED",
+      "redemption_status": "REDEEMED",
+      "expires_at": "2026-12-18T20:15:15.843Z",
+      "redeemed_at": "2026-12-03T20:15:15.881Z",
+      "order_reference": "DEAR-3001",
+      "redeemed_discount_paise": 5370,
+      "created_at": "2026-12-03T20:15:15.843Z"
+    },
+    {
+      "id": "b1e93e41-e423-4598-8e01-f968dae0ca97",
+      "entry_id": "f91ffd6a-1ed2-43ed-be17-984bf7d87878",
+      "code": "MISU-2ADDC0EE5C563C417FCD",
+      "claim_status": "VERIFIED",
+      "redemption_status": "AVAILABLE",
+      "expires_at": "2026-12-18T20:20:15.582Z",
+      "redeemed_at": null,
+      "order_reference": null,
+      "redeemed_discount_paise": null,
+      "created_at": "2026-12-03T20:20:15.582Z"
+    }
+  ],
+  "enquiries": [
+    {
+      "id": "61ec2c7d-b5e8-48b4-ba64-82ddb8ff5dda",
+      "campaign_id": "27335cf4-4a20-4902-acaa-bf80264a8483",
+      "coupon_id": "be30aa8e-c987-4ef7-98fd-c45deb4767d9",
+      "customer_name": "Aarav Patel",
+      "mobile": "+919876543210",
+      "society": "Sanctuary",
+      "flat_number": "A-402",
+      "selected_products": [
+        {
+          "productId": "classic",
+          "name": "Dear Misu Classic",
+          "quantity": 3,
+          "unitPricePaise": 17900,
+          "imageUrl": "/images/dearmisu-classic-card.webp"
+        }
+      ],
+      "fulfilment": "Pickup",
+      "delivery_address": null,
+      "notes": null,
+      "subtotal_paise": 53700,
+      "discount_paise": 5370,
+      "final_paise": 48330,
+      "status": "VERIFIED",
+      "whatsapp_redirected_at": "2026-12-03T20:15:15.852Z",
+      "created_at": "2026-12-03T20:15:15.852Z"
+    },
+    {
+      "id": "ee6a02c8-2dd3-4b50-980f-86f6665343eb",
+      "campaign_id": "27335cf4-4a20-4902-acaa-bf80264a8483",
+      "coupon_id": "b1e93e41-e423-4598-8e01-f968dae0ca97",
+      "customer_name": "Sumit Upadhyay",
+      "mobile": "+918433198122",
+      "society": "Tropical Garden",
+      "flat_number": "F12 A",
+      "selected_products": [
+        {
+          "productId": "mini",
+          "name": "Dear Misu Mini",
+          "quantity": 1,
+          "unitPricePaise": 11900,
+          "imageUrl": "/images/dearmisu-mini-card.webp"
+        },
+        {
+          "productId": "classic",
+          "name": "Dear Misu Classic",
+          "quantity": 2,
+          "unitPricePaise": 17900,
+          "imageUrl": "/images/dearmisu-classic-card.webp"
+        }
+      ],
+      "fulfilment": "Delivery",
+      "delivery_address": "NX-ONE Techzone 4 area in Greater Noida West, Uttar Pradesh 201009",
+      "notes": null,
+      "subtotal_paise": 47700,
+      "discount_paise": 7155,
+      "final_paise": 40545,
+      "status": "VERIFIED",
+      "whatsapp_redirected_at": "2026-12-03T21:23:09.643Z",
+      "created_at": "2026-12-03T21:23:09.643Z"
+    }
+  ],
+  "auditLogs": [
+    {
+      "id": "255f2450-1eb3-475e-9f4c-2dd4d31ae6f2",
+      "campaign_id": "27335cf4-4a20-4902-acaa-bf80264a8483",
+      "admin_id": "admin",
+      "action": "CREATED",
+      "details": {
+        "name": "Dear Misu – Society Special Spin & Win"
+      },
+      "created_at": "2026-12-03T20:15:15.816Z"
+    },
+    {
+      "id": "bae2726c-4208-491e-8a9c-5756db34ea13",
+      "campaign_id": "27335cf4-4a20-4902-acaa-bf80264a8483",
+      "admin_id": "admin",
+      "action": "VERIFY",
+      "details": {
+        "claimId": "61ec2c7d-b5e8-48b4-ba64-82ddb8ff5dda",
+        "orderReference": null,
+        "discountPaise": null
+      },
+      "created_at": "2026-12-03T20:15:15.876Z"
+    },
+    {
+      "id": "d12151fa-095b-40e3-aaf7-c5b3cf6a0eb0",
+      "campaign_id": "27335cf4-4a20-4902-acaa-bf80264a8483",
+      "admin_id": "admin",
+      "action": "REDEEM",
+      "details": {
+        "claimId": "61ec2c7d-b5e8-48b4-ba64-82ddb8ff5dda",
+        "orderReference": "DEAR-3001",
+        "discountPaise": 5370
+      },
+      "created_at": "2026-12-03T20:15:15.881Z"
+    },
+    {
+      "id": "7b5f9735-f9ca-4c51-807f-28a2008788df",
+      "campaign_id": "27335cf4-4a20-4902-acaa-bf80264a8483",
+      "admin_id": "harsumit@dearmisu.com",
+      "action": "VERIFY",
+      "details": {
+        "claimId": "ee6a02c8-2dd3-4b50-980f-86f6665343eb",
+        "orderReference": null,
+        "discountPaise": null
+      },
+      "created_at": "2026-12-03T21:25:14.734Z"
+    }
+  ],
+  "metrics": {
+    "27335cf4-4a20-4902-acaa-bf80264a8483": {
+      "VISITS": 22,
+      "MOBILE_SUBMISSIONS": 3,
+      "VALID_MOBILE_SUBMISSIONS": 2,
+      "CLAIM_BUTTON_CLICKS": 2
+    }
+  }
+}

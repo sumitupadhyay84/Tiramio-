@@ -1,13 +1,13 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
 import {
   Star, CheckCircle, XCircle, Trash2, Search, RefreshCw,
-  ExternalLink, LogOut, Eye, EyeOff, AlertTriangle, MessageSquare,
+  Eye, EyeOff, AlertTriangle, MessageSquare,
   ShieldCheck, ShieldAlert, Heart, ChevronLeft, ChevronRight,
   Clock, Check, X, RotateCcw, History, Flag, Lock
 } from 'lucide-react';
+import { useAdminSession } from './AdminShell';
 
 const api = process.env.NEXT_PUBLIC_API_URL || '';
 
@@ -42,18 +42,20 @@ const DELETE_REASONS = [
 ];
 
 export default function AdminReviews() {
-  const router = useRouter();
-  const [checkingAuth, setCheckingAuth] = useState(true);
-  const [adminToken, setAdminToken] = useState('');
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const {
+    token: adminToken,
+    authHeaders,
+    handleUnauthorized,
+    updateBadges,
+  } = useAdminSession();
 
   // Dashboard Stats
   const [stats, setStats] = useState(null);
-  const [statsLoading, setStatsLoading] = useState(false);
+  const [statsLoading, setStatsLoading] = useState(true);
 
   // Reviews List
   const [reviews, setReviews] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -92,48 +94,6 @@ export default function AdminReviews() {
     setTimeout(() => setBannerNotice({ text: '', type: '' }), 4500);
   };
 
-  const authHeaders = useCallback((token) => {
-    const t = token || adminToken;
-    return { 'Authorization': `Bearer ${t}`, 'x-admin-status-secret': t };
-  }, [adminToken]);
-
-  const handleLogout = useCallback(() => {
-    sessionStorage.removeItem('dearmisu_admin_token');
-    sessionStorage.removeItem('dearmisu_admin_role');
-    setAdminToken('');
-    setIsAuthenticated(false);
-    router.replace('/admin/login');
-  }, [router]);
-
-  // Verify admin session
-  useEffect(() => {
-    const stored = sessionStorage.getItem('dearmisu_admin_token');
-    if (!stored) {
-      router.replace('/admin/login');
-      return;
-    }
-
-    fetch(`${api}/api/admin/verify`, {
-      headers: { 'Authorization': `Bearer ${stored}` }
-    })
-      .then(res => {
-        if (res.ok) {
-          setAdminToken(stored);
-          setIsAuthenticated(true);
-          setCheckingAuth(false);
-        } else {
-          sessionStorage.removeItem('dearmisu_admin_token');
-          sessionStorage.removeItem('dearmisu_admin_role');
-          router.replace('/admin/login');
-        }
-      })
-      .catch(() => {
-        sessionStorage.removeItem('dearmisu_admin_token');
-        sessionStorage.removeItem('dearmisu_admin_role');
-        router.replace('/admin/login');
-      });
-  }, [router]);
-
   const fetchStats = useCallback(async (token) => {
     const t = token || adminToken;
     if (!t) return;
@@ -142,16 +102,20 @@ export default function AdminReviews() {
       const res = await fetch(`${api}/api/admin/reviews/stats`, {
         headers: authHeaders(t)
       });
-      if (res.status === 401) { handleLogout(); return; }
+      if (res.status === 401) { handleUnauthorized(); return; }
       if (res.ok) {
-        setStats(await res.json());
+        const nextStats = await res.json();
+        setStats(nextStats);
+        if (typeof nextStats?.pending === 'number') {
+          updateBadges({ pendingReviews: nextStats.pending });
+        }
       }
     } catch {
       showBanner('Failed to load review statistics.', 'error');
     } finally {
       setStatsLoading(false);
     }
-  }, [adminToken, authHeaders, handleLogout]);
+  }, [adminToken, authHeaders, handleUnauthorized, updateBadges]);
 
   const fetchReviews = useCallback(async (targetPage = 1, token) => {
     const t = token || adminToken;
@@ -175,7 +139,7 @@ export default function AdminReviews() {
         headers: authHeaders(t)
       });
 
-      if (res.status === 401) { handleLogout(); return; }
+      if (res.status === 401) { handleUnauthorized(); return; }
       if (res.ok) {
         const data = await res.json();
         setReviews(data.reviews || []);
@@ -190,14 +154,14 @@ export default function AdminReviews() {
     } finally {
       setLoading(false);
     }
-  }, [adminToken, activeTab, statusFilter, productFilter, ratingFilter, verificationFilter, flaggedOnly, search, sortBy, authHeaders, handleLogout]);
+  }, [adminToken, activeTab, statusFilter, productFilter, ratingFilter, verificationFilter, flaggedOnly, search, sortBy, authHeaders, handleUnauthorized]);
 
   useEffect(() => {
-    if (isAuthenticated && adminToken) {
+    if (adminToken) {
       fetchStats();
       fetchReviews(1);
     }
-  }, [isAuthenticated, adminToken, fetchStats, fetchReviews]);
+  }, [adminToken, fetchStats, fetchReviews]);
 
   const openReviewDetails = async (rev) => {
     setSelectedReview(rev);
@@ -244,7 +208,7 @@ export default function AdminReviews() {
         headers: { 'Content-Type': 'application/json', ...authHeaders() },
         body: JSON.stringify({ reason: 'Approved after moderation check' })
       });
-      if (res.status === 401) { handleLogout(); return; }
+      if (res.status === 401) { handleUnauthorized(); return; }
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         showBanner('Review published (purchase verification remains independent).', 'success');
@@ -280,7 +244,7 @@ export default function AdminReviews() {
         headers: { 'Content-Type': 'application/json', ...authHeaders() },
         body: JSON.stringify({ reason: moderationReason.trim() })
       });
-      if (res.status === 401) { handleLogout(); return; }
+      if (res.status === 401) { handleUnauthorized(); return; }
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         const msg = action === 'REJECT'
@@ -321,7 +285,7 @@ export default function AdminReviews() {
           reason: deleteReason.trim()
         })
       });
-      if (res.status === 401) { handleLogout(); return; }
+      if (res.status === 401) { handleUnauthorized(); return; }
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         showBanner('Review removed and deletion logged in audit trail.', 'info');
@@ -340,19 +304,8 @@ export default function AdminReviews() {
     }
   };
 
-  if (checkingAuth || !isAuthenticated) {
-    return (
-      <div className="admin-auth-screen">
-        <div className="admin-auth-loading">
-          <div className="review-spinner" style={{ width: 28, height: 28, borderColor: 'rgba(214, 173, 112, 0.3)', borderTopColor: '#c6a36a' }} />
-          <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, marginTop: 12 }}>Verifying administrator session...</span>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="admin-container">
+    <div className="admin-section-view">
       {bannerNotice.text && (
         <div className={`admin-toast-banner ${bannerNotice.type}`} role="status">
           {bannerNotice.type === 'error' ? <AlertTriangle size={16} /> : <CheckCircle size={16} />}
@@ -360,32 +313,22 @@ export default function AdminReviews() {
         </div>
       )}
 
-      {/* Admin Header */}
-      <header className="admin-header">
-        <div className="admin-header-brand">
-          <img src="/images/dear-misu-badge.webp" alt="Dear Misu" width={38} height={38} />
-          <div>
-            <h1>Review Management &amp; Authenticity</h1>
-            <span>Independent Moderation · Read-Only Customer Opinions</span>
-          </div>
+      {/* Section Toolbar */}
+      <div className="admin-section-toolbar">
+        <div className="admin-section-meta-pill">
+          <Lock size={13} />
+          <span>Independent Moderation · Read-Only Customer Opinions</span>
         </div>
 
         <div className="admin-header-actions">
-          <a href="/admin/campaigns" className="admin-btn admin-btn-ghost">Campaigns</a>
           <button onClick={openGlobalAuditLog} className="admin-btn admin-btn-ghost" title="View Append-Only Audit Log">
             <History size={14} /> Audit Log
           </button>
-          <a href="/" target="_blank" rel="noreferrer" className="admin-btn admin-btn-ghost">
-            View Live Site <ExternalLink size={14} />
-          </a>
-          <button onClick={() => { fetchStats(); fetchReviews(page); }} className="admin-btn admin-btn-ghost" title="Refresh">
-            <RefreshCw size={14} className={loading || statsLoading ? 'spinning' : ''} />
-          </button>
-          <button onClick={handleLogout} className="admin-btn admin-btn-logout" title="Log out">
-            <LogOut size={14} /> Exit
+          <button onClick={() => { fetchStats(); fetchReviews(page); }} className="admin-btn admin-btn-ghost" title="Refresh Reviews">
+            <RefreshCw size={14} className={loading || statsLoading ? 'spinning' : ''} /> Refresh
           </button>
         </div>
-      </header>
+      </div>
 
       {/* Dynamic Statistics Cards */}
       <div className="admin-stats-grid">
@@ -394,8 +337,17 @@ export default function AdminReviews() {
             <span>Total Reviews</span>
             <MessageSquare size={16} className="stat-icon-gold" />
           </div>
-          <strong>{stats?.total ?? 0}</strong>
-          <small>{stats?.verifiedCount ?? 0} verified purchase{(stats?.verifiedCount ?? 0) === 1 ? '' : 's'}</small>
+          {!stats && statsLoading ? (
+            <>
+              <span className="admin-skeleton-val" />
+              <span className="admin-skeleton-line" />
+            </>
+          ) : (
+            <>
+              <strong>{stats?.total ?? 0}</strong>
+              <small>{stats?.verifiedCount ?? 0} verified purchase{(stats?.verifiedCount ?? 0) === 1 ? '' : 's'}</small>
+            </>
+          )}
         </div>
 
         <div className="admin-stat-card stat-pending-card">
@@ -403,8 +355,17 @@ export default function AdminReviews() {
             <span>Pending Moderation</span>
             <Clock size={16} className="stat-icon-warn" />
           </div>
-          <strong className="stat-pending-val">{stats?.pending ?? 0}</strong>
-          <small>Awaiting moderation decision</small>
+          {!stats && statsLoading ? (
+            <>
+              <span className="admin-skeleton-val" />
+              <span className="admin-skeleton-line" />
+            </>
+          ) : (
+            <>
+              <strong className="stat-pending-val">{stats?.pending ?? 0}</strong>
+              <small>Awaiting moderation decision</small>
+            </>
+          )}
         </div>
 
         <div className="admin-stat-card">
@@ -412,8 +373,17 @@ export default function AdminReviews() {
             <span>Approved / Published</span>
             <CheckCircle size={16} className="stat-icon-green" />
           </div>
-          <strong className="stat-approved-val">{stats?.approved ?? 0}</strong>
-          <small>Visible on public website</small>
+          {!stats && statsLoading ? (
+            <>
+              <span className="admin-skeleton-val" />
+              <span className="admin-skeleton-line" />
+            </>
+          ) : (
+            <>
+              <strong className="stat-approved-val">{stats?.approved ?? 0}</strong>
+              <small>Visible on public website</small>
+            </>
+          )}
         </div>
 
         <div className="admin-stat-card">
@@ -421,8 +391,17 @@ export default function AdminReviews() {
             <span>Rejected / Hidden</span>
             <XCircle size={16} className="stat-icon-muted" />
           </div>
-          <strong>{stats?.rejectedOrHidden ?? 0}</strong>
-          <small>{stats?.rejected ?? 0} rejected · {stats?.hidden ?? 0} hidden</small>
+          {!stats && statsLoading ? (
+            <>
+              <span className="admin-skeleton-val" />
+              <span className="admin-skeleton-line" />
+            </>
+          ) : (
+            <>
+              <strong>{stats?.rejectedOrHidden ?? 0}</strong>
+              <small>{stats?.rejected ?? 0} rejected · {stats?.hidden ?? 0} hidden</small>
+            </>
+          )}
         </div>
 
         <div className="admin-stat-card">
@@ -430,8 +409,17 @@ export default function AdminReviews() {
             <span>Average Rating</span>
             <Star size={16} fill="#c6a36a" stroke="#c6a36a" />
           </div>
-          <strong>{stats?.approved > 0 ? Number(stats.averageRating).toFixed(1) : '—'} <span className="stat-max">/ 5</span></strong>
-          <small>Published reviews only</small>
+          {!stats && statsLoading ? (
+            <>
+              <span className="admin-skeleton-val" />
+              <span className="admin-skeleton-line" />
+            </>
+          ) : (
+            <>
+              <strong>{stats?.approved > 0 ? Number(stats.averageRating).toFixed(1) : '—'} <span className="stat-max">/ 5</span></strong>
+              <small>Published reviews only</small>
+            </>
+          )}
         </div>
 
         <div className="admin-stat-card">
@@ -439,12 +427,21 @@ export default function AdminReviews() {
             <span>Recommendation</span>
             <Heart size={16} className="stat-icon-rose" />
           </div>
-          <strong>{stats?.recommendationPercentage !== null && stats?.recommendationPercentage !== undefined ? `${stats.recommendationPercentage}%` : '—'}</strong>
-          <small>
-            {stats?.recommendationResponseCount > 0
-              ? `From ${stats.recommendationResponseCount} explicit responses`
-              : 'No explicit responses yet'}
-          </small>
+          {!stats && statsLoading ? (
+            <>
+              <span className="admin-skeleton-val" />
+              <span className="admin-skeleton-line" />
+            </>
+          ) : (
+            <>
+              <strong>{stats?.recommendationPercentage !== null && stats?.recommendationPercentage !== undefined ? `${stats.recommendationPercentage}%` : '—'}</strong>
+              <small>
+                {stats?.recommendationResponseCount > 0
+                  ? `From ${stats.recommendationResponseCount} explicit responses`
+                  : 'No explicit responses yet'}
+              </small>
+            </>
+          )}
         </div>
       </div>
 
@@ -539,13 +536,13 @@ export default function AdminReviews() {
         </div>
 
         {/* Reviews Table */}
-        <div className="admin-table-wrap">
-          {loading ? (
+        <div className={`admin-table-wrap ${loading && reviews.length > 0 ? 'is-refreshing' : ''}`}>
+          {loading && reviews.length === 0 ? (
             <div className="admin-table-loading">
               <RefreshCw size={24} className="spinning" />
               <span>Loading reviews...</span>
             </div>
-          ) : reviews.length === 0 ? (
+          ) : !loading && reviews.length === 0 ? (
             <div className="admin-table-empty">
               <MessageSquare size={32} />
               <p>No reviews found matching the current filters.</p>
