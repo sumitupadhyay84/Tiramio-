@@ -7,9 +7,17 @@ import { motion, useReducedMotion } from 'motion/react';
 import Lenis from 'lenis';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { AlertCircle, ArrowLeft, ArrowUpRight, CakeSlice, Check, CheckCircle2, CirclePlay, Coffee, Copy, Gift, Heart, Info, Instagram, Leaf, Mail, Menu, MessageCircle, Minus, Package, Phone, Plus, QrCode, ShoppingBag, Sparkles, Truck, X, Youtube } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowUpRight, CakeSlice, Check, CheckCircle2, CirclePlay, Coffee, Copy, Gift, Heart, Info, Instagram, Leaf, Mail, MapPin, Menu, MessageCircle, Minus, Package, Phone, Plus, QrCode, ShoppingBag, Sparkles, Truck, X, Youtube } from 'lucide-react';
 import CustomerReviews from './CustomerReviews';
 import { normalizeCampaignFlatNumber, normalizeIndianMobile } from '@/lib/campaignRules.mjs';
+import {
+  DELIVERY_CITY_OPTIONS,
+  OTHER_DELIVERY_LOCATION,
+  formatDeliveryAddress,
+  sanitizePincode,
+  suggestCityFromPincode,
+  validateDeliveryLocation,
+} from '@/lib/deliveryZones.mjs';
 
 const productVisual = '/images/cocoa-dusted-tiramisu.webp';
 const productImages = {
@@ -22,6 +30,7 @@ const products = [
   { id: 'classic', name: 'Dear Misu Classic', price: 179, referencePrice: 190, saving: 11, description: 'The just-right box for your favourite dessert moment.', image: productImages.classic, tag: 'MOST LOVED · SAVE ₹11', unitValue: '₹179', valueNote: 'Save ₹59 compared with two Mini boxes' },
   { id: 'share', name: 'Dear Misu Share Box', price: 229, referencePrice: 250, saving: 21, description: 'More layers, more spoons, more reasons to gather.', image: productImages.share, tag: 'BEST VALUE · SAVE ₹21', unitValue: '₹229', valueNote: 'Save ₹128 compared with three Mini boxes' }
 ];
+const PICKUP_WINDOWS = ['Flexible / WhatsApp', 'Today · 12–4 PM', 'Today · 4–8 PM', 'Tomorrow'];
 const api = process.env.NEXT_PUBLIC_API_URL || '';
 const whatsapp = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '918433198122';
 const merchantUpi = process.env.NEXT_PUBLIC_MERCHANT_UPI_ID || '8433198122@ptsbi';
@@ -121,7 +130,16 @@ function TiramisuHeroCanvas() {
   );
 }
 
-function CampaignSelect({ label, value, options, onChange }) {
+function CampaignSelect({
+  label,
+  value,
+  options,
+  onChange,
+  placeholder = 'Choose an option',
+  getOptionLabel = option => option,
+  hasError = false,
+  className = '',
+}) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
@@ -148,17 +166,19 @@ function CampaignSelect({ label, value, options, onChange }) {
 
   const focusOption = index => optionRefs.current[Math.max(0, Math.min(index, options.length - 1))]?.focus();
   const selectedIndex = Math.max(0, options.indexOf(value));
+  const displayValue = value ? getOptionLabel(value) : placeholder;
 
-  return <div className={`campaign-select${open ? ' is-open' : ''}`} ref={rootRef}>
+  return <div className={`campaign-select${open ? ' is-open' : ''}${className ? ` ${className}` : ''}`} ref={rootRef}>
     <span className="campaign-select-label">{label}</span>
     <button
       ref={triggerRef}
-      className="campaign-select-trigger"
+      className={`campaign-select-trigger${!value ? ' is-placeholder' : ''}${hasError ? ' is-invalid' : ''}`}
       type="button"
-      aria-label={`${label}: ${value || 'Choose an option'}`}
+      aria-label={`${label}: ${displayValue}`}
       aria-haspopup="listbox"
       aria-expanded={open}
       aria-required="true"
+      aria-invalid={hasError}
       onClick={() => setOpen(current => !current)}
       onKeyDown={event => {
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -168,7 +188,7 @@ function CampaignSelect({ label, value, options, onChange }) {
         }
       }}
     >
-      <span>{value || 'Choose an option'}</span><i aria-hidden="true" />
+      <span>{displayValue}</span><i aria-hidden="true" />
     </button>
     {open && <div className="campaign-select-options" role="listbox" aria-label={label}>
       {options.map((option, index) => <button
@@ -184,7 +204,7 @@ function CampaignSelect({ label, value, options, onChange }) {
           if (event.key === 'Home') { event.preventDefault(); focusOption(0); }
           if (event.key === 'End') { event.preventDefault(); focusOption(options.length - 1); }
         }}
-      >{option}</button>)}
+      >{getOptionLabel(option)}</button>)}
     </div>}
   </div>;
 }
@@ -205,7 +225,8 @@ export default function Storefront() {
   const [paymentId, setPaymentId] = useState('');
   const [paymentError, setPaymentError] = useState('');
   const [copiedUpi, setCopiedUpi] = useState(false);
-  const [form, setForm] = useState({ name: '', phone: '', fulfilment: 'Pickup', address: '', notes: '' });
+  const [form, setForm] = useState({ name: '', phone: '', fulfilment: 'Pickup', pickupSlot: PICKUP_WINDOWS[0], city: '', pincode: '', address: '', notes: '' });
+  const [checkoutErrors, setCheckoutErrors] = useState({});
   const [trackingForm, setTrackingForm] = useState({ orderId: '', phone: '' });
   const [societyCampaign, setSocietyCampaign] = useState(null);
   const [campaignStep, setCampaignStep] = useState('');
@@ -227,7 +248,7 @@ export default function Storefront() {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/campaigns/active').then(response => response.json()).then(data => { if (active) setSocietyCampaign(data.campaign || null); }).catch(() => {});
+    fetch('/api/campaigns/active').then(response => response.json()).then(data => { if (active) setSocietyCampaign(data.campaign || null); }).catch(() => { });
     return () => { active = false; };
   }, []);
 
@@ -592,19 +613,61 @@ export default function Storefront() {
     }
     setCartNotice('');
     setCheckoutStep('details');
+    setCheckoutErrors({});
     setPaymentId('');
     setPaymentError('');
     setCopiedUpi(false);
     open('checkout');
   };
 
+  const clearCheckoutError = field => {
+    setCheckoutErrors(prev => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const deliveryLocationCheck = useMemo(() => {
+    if (form.fulfilment !== 'Delivery') return { ok: true };
+    return validateDeliveryLocation({ city: form.city, pincode: form.pincode });
+  }, [form.fulfilment, form.city, form.pincode]);
+
+  const isDeliveryComingSoon = form.fulfilment === 'Delivery' && deliveryLocationCheck.reason === 'coming_soon';
+  const isDeliveryMismatch = form.fulfilment === 'Delivery' && deliveryLocationCheck.reason === 'city_pincode_mismatch';
+  const isDeliveryReady = form.fulfilment === 'Delivery' && deliveryLocationCheck.ok;
+
   const handleProceedToPayment = async (e) => {
     e.preventDefault();
     if (!count || busy) return;
+    const errors = {};
     const cleanName = form.name.trim();
-    if (cleanName.length < 2 || cleanName.length > 80) return message('Please enter your full name (at least 2 characters).');
-    if (!/^[6-9]\d{9}$/.test(form.phone)) return message('Please enter a valid 10-digit Indian mobile number starting with 6–9.');
-    if (form.fulfilment === 'Delivery' && form.address.trim().length < 5) return message('Please enter a complete delivery address (at least 5 characters).');
+    if (cleanName.length < 2 || cleanName.length > 80) {
+      errors.name = 'Please enter your name (at least 2 characters).';
+    }
+    if (!/^[6-9]\d{9}$/.test(form.phone)) {
+      errors.phone = 'Enter a valid 10-digit Indian mobile number.';
+    }
+    if (form.fulfilment === 'Delivery') {
+      if (!deliveryLocationCheck.ok) {
+        if (deliveryLocationCheck.reason === 'missing_city') errors.city = deliveryLocationCheck.message;
+        if (deliveryLocationCheck.reason === 'missing_pincode' || deliveryLocationCheck.reason === 'invalid_pincode') {
+          errors.pincode = deliveryLocationCheck.message;
+        }
+      }
+      if (!isDeliveryComingSoon && form.address.trim().length < 5) {
+        errors.address = 'Enter house / flat no., street, and landmark (at least 5 characters).';
+      }
+    }
+
+    if (Object.keys(errors).length > 0 || (form.fulfilment === 'Delivery' && !deliveryLocationCheck.ok)) {
+      setCheckoutErrors(errors);
+      const firstError = Object.values(errors)[0] || deliveryLocationCheck.message;
+      return message(firstError);
+    }
+
+    setCheckoutErrors({});
 
     setBusy(true);
     try {
@@ -642,13 +705,24 @@ export default function Storefront() {
     setPaymentError('');
     setBusy(true);
 
+    const formattedDeliveryAddress = form.fulfilment === 'Delivery'
+      ? formatDeliveryAddress({ address: form.address, city: form.city, pincode: form.pincode })
+      : null;
+
+    const cleanNotes = form.notes.trim();
+    const combinedNotes = form.fulfilment === 'Pickup'
+      ? [form.pickupSlot ? `Pickup window: ${form.pickupSlot}` : '', cleanNotes].filter(Boolean).join(' · ').slice(0, 1000) || null
+      : cleanNotes || null;
+
     const payload = {
       orderRef: currentOrderRef,
       customerName: form.name.trim(),
       phone: form.phone,
       fulfilment: form.fulfilment,
-      address: form.fulfilment === 'Delivery' ? form.address.trim() : null,
-      notes: form.notes.trim() || null,
+      deliveryCity: form.fulfilment === 'Delivery' ? form.city : null,
+      pincode: form.fulfilment === 'Delivery' ? sanitizePincode(form.pincode) : null,
+      address: formattedDeliveryAddress,
+      notes: combinedNotes,
       payment: 'UPI payment',
       paymentId: cleanPaymentId,
       items: chosen.map(item => ({ productId: item.id, quantity: qty[item.id] }))
@@ -679,8 +753,9 @@ export default function Storefront() {
         `• Name: ${form.name.trim()}\n` +
         `• Mobile: ${form.phone}\n` +
         `• Fulfilment: ${form.fulfilment}` +
-        (form.fulfilment === 'Delivery' && form.address ? `\n• Address: ${form.address.trim()}` : '') +
-        (form.notes ? `\n• Notes: ${form.notes.trim()}` : '') +
+        (form.fulfilment === 'Pickup' && form.pickupSlot ? `\n• Pickup Window: ${form.pickupSlot}` : '') +
+        (form.fulfilment === 'Delivery' && formattedDeliveryAddress ? `\n• Address: ${formattedDeliveryAddress}` : '') +
+        (cleanNotes ? `\n• Notes: ${cleanNotes}` : '') +
         `\n\n📦 *Items:*\n${lines}\n\n` +
         `Please confirm receipt and dispatch schedule. Thank you!`;
 
@@ -770,7 +845,7 @@ export default function Storefront() {
             </div>
           </div>
           <div className="hero-art hero-visual-wrap">
-            
+
             <div className="hero-note" aria-hidden="true">Made with<br /><em>love ♡</em></div>
             <div className="hero-badge"><span>THE</span><strong>Little<br />Luxury</strong><em>You Deserve</em></div>
           </div>
@@ -841,7 +916,7 @@ export default function Storefront() {
             </svg>
           </div>
           <div className="story-cocoa-dust" aria-hidden="true">
-            
+
           </div>
 
           <div className="story-inner section-wrap">
@@ -1320,28 +1395,40 @@ export default function Storefront() {
           wide
         >
           {checkoutStep === 'details' && (
-            <form onSubmit={handleProceedToPayment}>
+            <form className="checkout-form" onSubmit={handleProceedToPayment} noValidate>
               <div className="form-grid">
                 <label>
                   Your name
                   <input
-                    required
                     maxLength={80}
+                    className={checkoutErrors.name ? 'is-invalid' : ''}
+                    aria-invalid={Boolean(checkoutErrors.name)}
                     value={form.name}
-                    onChange={e => setForm({ ...form, name: e.target.value })}
+                    onChange={e => {
+                      setForm({ ...form, name: e.target.value });
+                      clearCheckoutError('name');
+                    }}
                     placeholder="How should we call you?"
                   />
+                  {checkoutErrors.name && <span className="checkout-field-error">{checkoutErrors.name}</span>}
                 </label>
                 <label>
                   Mobile number (WhatsApp)
-                  <input
-                    required
-                    inputMode="numeric"
-                    maxLength={10}
-                    value={form.phone}
-                    onChange={e => setForm({ ...form, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
-                    placeholder="10-digit mobile number"
-                  />
+                  <div className={`checkout-phone-input${checkoutErrors.phone ? ' is-invalid' : ''}`}>
+                    <span className="checkout-phone-prefix" aria-hidden="true">+91</span>
+                    <input
+                      inputMode="numeric"
+                      maxLength={10}
+                      aria-invalid={Boolean(checkoutErrors.phone)}
+                      value={form.phone}
+                      onChange={e => {
+                        setForm({ ...form, phone: e.target.value.replace(/\D/g, '').slice(0, 10) });
+                        clearCheckoutError('phone');
+                      }}
+                      placeholder="10-digit mobile number"
+                    />
+                  </div>
+                  {checkoutErrors.phone && <span className="checkout-field-error">{checkoutErrors.phone}</span>}
                 </label>
                 <div className="full-span">
                   <span className="field-title">How would you like it?</span>
@@ -1349,7 +1436,10 @@ export default function Storefront() {
                     <button
                       type="button"
                       className={`pill-btn ${form.fulfilment === 'Pickup' ? 'active' : ''}`}
-                      onClick={() => setForm({ ...form, fulfilment: 'Pickup' })}
+                      onClick={() => {
+                        setForm({ ...form, fulfilment: 'Pickup' });
+                        setCheckoutErrors(prev => ({ name: prev.name, phone: prev.phone }));
+                      }}
                     >
                       <Package size={15} /> Pickup
                     </button>
@@ -1362,25 +1452,185 @@ export default function Storefront() {
                     </button>
                   </div>
                 </div>
+                {form.fulfilment === 'Pickup' && (
+                  <div className="pickup-info-card full-span">
+                    <div className="delivery-zone-header">
+                      <span className="delivery-zone-title">
+                        <Package size={13} /> Self-Pickup Details
+                      </span>
+                      <span className="delivery-status-pill is-ready">
+                        <Check size={12} /> Made Freshly With Love
+                      </span>
+                    </div>
+
+                    <div className="pickup-slot-group">
+                      <span className="pickup-slot-label">Preferred Pickup Window</span>
+                      <div className="pickup-slot-pills" role="radiogroup" aria-label="Preferred Pickup Window">
+                        {PICKUP_WINDOWS.map(slot => {
+                          const active = form.pickupSlot === slot;
+                          return (
+                            <button
+                              key={slot}
+                              type="button"
+                              role="radio"
+                              aria-checked={active}
+                              className={`pickup-slot-pill${active ? ' is-active' : ''}`}
+                              onClick={() => setForm(current => ({ ...current, pickupSlot: slot }))}
+                            >
+                              {slot}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="pickup-guide-note">
+                      <MessageCircle size={15} />
+                      <span>
+                        Exact pickup location &amp; collection readiness are confirmed on WhatsApp right after UPI verification.
+                      </span>
+                    </div>
+                  </div>
+                )}
                 {form.fulfilment === 'Delivery' && (
-                  <label className="full-span">
-                    Delivery address
-                    <textarea
-                      required
-                      rows={2}
-                      value={form.address}
-                      onChange={e => setForm({ ...form, address: e.target.value })}
-                      placeholder="House / flat no., street, area, landmark, city"
-                    />
-                  </label>
+                  <div className="delivery-zone-card full-span">
+                    <div className="delivery-zone-header">
+                      <span className="delivery-zone-title">
+                        <MapPin size={13} /> Delivery Location
+                      </span>
+                      <span
+                        className={`delivery-status-pill ${isDeliveryComingSoon
+                          ? 'is-coming-soon'
+                          : isDeliveryMismatch
+                            ? 'is-warning'
+                            : isDeliveryReady
+                              ? 'is-ready'
+                              : 'is-neutral'
+                          }`}
+                      >
+                        {isDeliveryReady ? (
+                          <><Check size={12} /> Available · {form.city}</>
+                        ) : isDeliveryComingSoon ? (
+                          'Coming Soon'
+                        ) : isDeliveryMismatch ? (
+                          'Check City & PIN'
+                        ) : (
+                          'Delhi NCR · 6-digit PIN'
+                        )}
+                      </span>
+                    </div>
+
+                    <div className="delivery-zone-grid">
+                      <div className="delivery-city-field">
+                        <CampaignSelect
+                          label="Delivery City / Area"
+                          value={form.city}
+                          options={DELIVERY_CITY_OPTIONS}
+                          placeholder="Select city / area"
+                          getOptionLabel={option => option === OTHER_DELIVERY_LOCATION ? 'Other Location (Outside above)' : option}
+                          hasError={Boolean(checkoutErrors.city)}
+                          onChange={city => {
+                            setForm(current => ({ ...current, city }));
+                            clearCheckoutError('city');
+                          }}
+                        />
+                        {checkoutErrors.city && <span className="checkout-field-error">{checkoutErrors.city}</span>}
+                      </div>
+
+                      <label>
+                        6-digit PIN code
+                        <div className={`pincode-input-wrap${checkoutErrors.pincode ? ' is-invalid' : isDeliveryReady ? ' is-valid' : ''}`}>
+                          <input
+                            inputMode="numeric"
+                            maxLength={6}
+                            aria-invalid={Boolean(checkoutErrors.pincode)}
+                            value={form.pincode}
+                            onChange={e => {
+                              const nextPin = sanitizePincode(e.target.value);
+                              const suggestedCity = nextPin.length === 6 ? suggestCityFromPincode(nextPin) : '';
+                              setForm(current => ({
+                                ...current,
+                                pincode: nextPin,
+                                city: !current.city && suggestedCity ? suggestedCity : current.city,
+                              }));
+                              clearCheckoutError('pincode');
+                              if (suggestedCity) clearCheckoutError('city');
+                            }}
+                            placeholder="e.g. 110001"
+                          />
+                          {isDeliveryReady && <Check size={14} className="pincode-valid-icon" aria-hidden="true" />}
+                        </div>
+                        {checkoutErrors.pincode && <span className="checkout-field-error">{checkoutErrors.pincode}</span>}
+                      </label>
+                    </div>
+
+                    {isDeliveryComingSoon && (
+                      <div className="delivery-location-notice is-coming-soon" role="alert">
+                        <AlertCircle size={17} />
+                        <div className="delivery-location-notice-copy">
+                          <strong>Coming Soon in this Location</strong>
+                          <span>
+                            We currently deliver only in Delhi, Noida, Greater Noida West, Greater Noida &amp; Ghaziabad.
+                            You can still place a Pickup order today.
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className="delivery-switch-pickup"
+                          onClick={() => setForm({ ...form, fulfilment: 'Pickup' })}
+                        >
+                          <Package size={13} /> Switch to Pickup
+                        </button>
+                      </div>
+                    )}
+
+                    {isDeliveryMismatch && (
+                      <div className="delivery-location-notice is-warning" role="alert">
+                        <AlertCircle size={17} />
+                        <div className="delivery-location-notice-copy">
+                          <strong>Check City &amp; PIN Code</strong>
+                          <span>{deliveryLocationCheck.message}</span>
+                        </div>
+                      </div>
+                    )}
+
+                    <label className="delivery-address-field">
+                      Delivery address
+                      <textarea
+                        rows={2}
+                        className={checkoutErrors.address ? 'is-invalid' : ''}
+                        aria-invalid={Boolean(checkoutErrors.address)}
+                        value={form.address}
+                        onChange={e => {
+                          setForm({ ...form, address: e.target.value });
+                          clearCheckoutError('address');
+                        }}
+                        placeholder="Flat / house no., tower / street, area, landmark"
+                      />
+                      {checkoutErrors.address ? (
+                        <span className="checkout-field-error">{checkoutErrors.address}</span>
+                      ) : !isDeliveryComingSoon ? (
+                        <small className="delivery-zone-hint">
+                          Delivering across Delhi, Noida, Greater Noida West, Greater Noida &amp; Ghaziabad.
+                        </small>
+                      ) : null}
+                    </label>
+                  </div>
                 )}
                 <label className="full-span">
-                  Anything we should know? <small className="opt-label">(Optional)</small>
+                  <span className="checkout-label-row">
+                    Anything we should know? <small className="opt-label">(Optional)</small>
+                  </span>
                   <textarea
-                    rows={2}
+                    rows={1}
+                    maxLength={900}
                     value={form.notes}
                     onChange={e => setForm({ ...form, notes: e.target.value })}
-                    placeholder="Preferred timing, delivery instructions…"
+                    placeholder={
+                      form.fulfilment === 'Pickup'
+                        ? 'Special box note, preferred pickup time details…'
+                        : 'Gate code, call on arrival, delivery instructions…'
+                    }
                   />
                 </label>
               </div>
@@ -1393,8 +1643,16 @@ export default function Storefront() {
                 <strong>{money(total)}</strong>
               </div>
 
-              <button className="button button-dark button-full" type="submit" disabled={busy}>
-                {busy ? 'Preparing order…' : `Proceed to Pay ${money(total)} via UPI`} <ArrowUpRight size={16} />
+              <button
+                className="button button-dark button-full"
+                type="submit"
+                disabled={busy || isDeliveryComingSoon || isDeliveryMismatch}
+              >
+                {isDeliveryComingSoon
+                  ? 'Coming Soon in this Location'
+                  : busy
+                    ? 'Preparing order…'
+                    : `Proceed to Pay ${money(total)} via UPI`} {!isDeliveryComingSoon && <ArrowUpRight size={16} />}
               </button>
             </form>
           )}
@@ -1603,19 +1861,22 @@ export default function Storefront() {
         </div>
       </Modal>}
 
-      {toast && (
-        <div
-          className={`toast show ${toast.toLowerCase().includes('first') || toast.toLowerCase().includes('please') || toast.toLowerCase().includes('unable') || toast.toLowerCase().includes('valid') ? 'toast-alert' : 'toast-success'}`}
-          role="status"
-        >
-          {toast.toLowerCase().includes('first') || toast.toLowerCase().includes('please') || toast.toLowerCase().includes('unable') || toast.toLowerCase().includes('valid') ? (
-            <AlertCircle size={15} className="toast-icon-svg" />
-          ) : (
-            <Sparkles size={14} className="toast-icon-svg" />
-          )}
-          <span>{toast}</span>
-        </div>
-      )}
+      {toast && (() => {
+        const isAlertToast = /first|please|unable|valid|enter|coming soon/i.test(toast);
+        return (
+          <div
+            className={`toast show ${isAlertToast ? 'toast-alert' : 'toast-success'}`}
+            role="status"
+          >
+            {isAlertToast ? (
+              <AlertCircle size={15} className="toast-icon-svg" />
+            ) : (
+              <Sparkles size={14} className="toast-icon-svg" />
+            )}
+            <span>{toast}</span>
+          </div>
+        );
+      })()}
     </>
   );
 }

@@ -4,6 +4,7 @@ import { hasDatabase } from '@/lib/pgDb';
 import { createOrderPg } from '@/lib/pgStore';
 import { allowCampaignRequest } from '@/lib/campaignRateLimit';
 import { getClientIp } from '@/lib/adminAuth';
+import { formatDeliveryAddress, validateApiDeliveryOrder } from '@/lib/deliveryZones.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,11 +37,28 @@ export async function POST(request) {
     if (body.notes != null && String(body.notes).length > 1000) {
       return NextResponse.json({ message: 'Order notes must be 1000 characters or fewer.' }, { status: 400 });
     }
-    if (body.fulfilment === 'Delivery' && !String(body.address || '').trim()) {
-      return NextResponse.json({ message: 'Delivery address is required for delivery orders.' }, { status: 400 });
+    const deliveryCheck = validateApiDeliveryOrder({
+      fulfilment: body.fulfilment,
+      deliveryCity: body.deliveryCity,
+      pincode: body.pincode,
+      address: body.address,
+    });
+    if (!deliveryCheck.ok) {
+      return NextResponse.json({ message: deliveryCheck.message }, { status: 400 });
     }
 
-    const order = hasDatabase() ? await createOrderPg(body) : createOrder(body);
+    const normalizedBody = body.fulfilment === 'Delivery'
+      ? {
+          ...body,
+          address: formatDeliveryAddress({
+            address: body.address,
+            city: body.deliveryCity,
+            pincode: body.pincode,
+          }),
+        }
+      : body;
+
+    const order = hasDatabase() ? await createOrderPg(normalizedBody) : createOrder(normalizedBody);
     return NextResponse.json({
       orderRef: order.order_ref,
       status: order.status,
