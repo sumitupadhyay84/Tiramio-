@@ -2001,6 +2001,411 @@ button {
   font-size: 9px;
 }
 
+/* Checkout Modal & Luxury Form Polish */
+.modal.modal-checkout {
+  width: min(560px, 100%);
+  padding: clamp(20px, 3vw, 28px);
+}
+
+.modal.modal-checkout h2 {
+  margin: 8px 0 14px;
+  font-size: clamp(25px, 3.1vw, 30px);
+  line-height: 1.08;
+}
+
+.checkout-form .form-grid {
+  gap: 11px 13px;
+}
+
+.checkout-form label {
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: rgb(110, 74, 52);
+  gap: 5px;
+}
+
+.checkout-form input,
+.checkout-form textarea {
+  border-radius: 10px;
+  border: 1px solid #ddc9a9;
+  background: #fffdf8;
+  color: #32190f;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 42px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.checkout-form input::placeholder,
+.checkout-form textarea::placeholder {
+  color: #9e8875;
+  font-weight: 400;
+}
+
+.checkout-form input:hover,
+.checkout-form textarea:hover {
+  border-color: #c59b66;
+}
+
+.checkout-form input:focus,
+.checkout-form textarea:focus {
+  border-color: #bd8846;
+  box-shadow: 0 0 0 3px rgba(189, 136, 70, 0.16);
+  background: #fffdf8;
+}
+
+.checkout-form input.is-invalid,
+.checkout-form textarea.is-invalid,
+.checkout-phone-input.is-invalid,
+.pincode-input-wrap.is-invalid input {
+  border-color: #c24b33;
+  box-shadow: 0 0 0 3px rgba(194, 75, 51, 0.12);
+}
+
+.checkout-form .pill-btn {
+  min-height: 42px;
+  padding: 10px 14px;
+  font-size: 13px;
+}
+
+.checkout-form .field-title {
+  margin-bottom: 6px;
+}
+
+.checkout-form .checkout-summary {
+  margin-top: 14px;
+  padding: 12px 0;
+}
+
+.checkout-phone-input {
+  display: flex;
+  align-items: center;
+  border: 1px solid #ddc9a9;
+  border-radius: 10px;
+  background: #fffdf8;
+  overflow: hidden;
+  min-height: 42px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.checkout-phone-input:hover {
+  border-color: #c59b66;
+}
+
+.checkout-phone-input:focus-within {
+  border-color: #bd8846;
+  box-shadow: 0 0 0 3px rgba(189, 136, 70, 0.16);
+}
+
+.checkout-phone-prefix {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px 0 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #7c583e;
+  border-right: 1px solid #e7d8c2;
+  letter-spacing: 0.02em;
+  user-select: none;
+}
+
+.checkout-phone-input input {
+  border: 0;
+  border-radius: 0;
+  min-height: 40px;
+  padding: 9px 11px;
+  box-shadow: none;
+}
+
+.checkout-phone-input input:focus {
+  border: 0;
+  box-shadow: none;
+}
+
+.checkout-field-error {
+  color: #b53f29;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.35;
+}
+
+.checkout-label-row {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Delivery & Pickup Cards */
+.delivery-zone-card,
+.pickup-info-card {
+  display: grid;
+  gap: 11px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  border: 1px solid #e6d5bc;
+  background: #faf3e6;
+}
+
+.pickup-slot-group {
+  display: grid;
+  gap: 7px;
+}
+
+.pickup-slot-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: rgb(110, 74, 52);
+}
+
+.pickup-slot-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.pickup-slot-pill {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid #ddc9a9;
+  background: #fffdf8;
+  color: #4f3121;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.pickup-slot-pill:hover {
+  border-color: #c59b66;
+  background: #fff7e8;
+}
+
+.pickup-slot-pill.is-active {
+  border-color: var(--espresso);
+  background: var(--espresso);
+  color: #fffaf1;
+  box-shadow: 0 4px 10px rgba(43, 22, 15, 0.16);
+}
+
+.pickup-guide-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(255, 253, 248, 0.85);
+  border: 1px dashed #dcc6a3;
+  color: #62412e;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.pickup-guide-note svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: #8f5c34;
+}
+
+.delivery-zone-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.delivery-zone-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #5b3824;
+}
+
+.delivery-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.delivery-status-pill.is-neutral {
+  background: #f1e4ce;
+  color: #6b4c35;
+}
+
+.delivery-status-pill.is-ready {
+  background: #e3f3e8;
+  color: #1d6437;
+  border: 1px solid #b8dec4;
+}
+
+.delivery-status-pill.is-coming-soon {
+  background: #fdebd6;
+  color: #93441b;
+  border: 1px solid #e4af7a;
+}
+
+.delivery-status-pill.is-warning {
+  background: #fbe8e3;
+  color: #9c3420;
+  border: 1px solid #e3a79a;
+}
+
+.delivery-zone-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 11px;
+  align-items: start;
+}
+
+.delivery-city-field {
+  display: grid;
+  gap: 5px;
+}
+
+.pincode-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pincode-input-wrap input {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  padding-right: 32px;
+}
+
+.pincode-input-wrap.is-valid input {
+  border-color: #6da87e;
+}
+
+.pincode-valid-icon {
+  position: absolute;
+  right: 11px;
+  color: #1f6f3d;
+  pointer-events: none;
+}
+
+.delivery-address-field textarea {
+  min-height: 60px;
+}
+
+.delivery-zone-hint {
+  color: rgb(132, 107, 86);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.4;
+}
+
+.delivery-location-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.delivery-location-notice svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.delivery-location-notice.is-coming-soon {
+  background: #fff8ee;
+  border: 1px solid #d49d56;
+  color: #4a2314;
+}
+
+.delivery-location-notice.is-warning {
+  background: #fdf2ec;
+  border: 1px solid #d9826c;
+  color: #6b2416;
+}
+
+.delivery-location-notice-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1 1 auto;
+}
+
+.delivery-location-notice-copy strong {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #2b160f;
+}
+
+.delivery-location-notice-copy span {
+  font-size: 11px;
+  color: #6a4431;
+}
+
+.delivery-switch-pickup {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  align-self: center;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--espresso);
+  background: var(--espresso);
+  color: #fffaf1;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.15s ease;
+}
+
+.delivery-switch-pickup:hover {
+  opacity: 0.9;
+}
+
+.button:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+  transform: none;
+}
+
+@media (max-width: 760px) {
+  .modal.modal-checkout {
+    padding: 20px 16px;
+  }
+
+  .delivery-zone-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .delivery-location-notice {
+    flex-wrap: wrap;
+  }
+
+  .delivery-switch-pickup {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
 /* Checkout Summary */
 .checkout-summary-copy {
   display: flex;
@@ -11385,15 +11790,25 @@ main + .section-curve-divider {
 .campaign-select { position: relative; z-index: 1; display: grid; gap: 6px; text-align: left; }
 .campaign-select.is-open { z-index: 30; }
 .campaign-select-label { color: #5c4535; font-size: 11px; font-weight: 800; }
-.campaign-form .campaign-select-trigger { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid #ddc9a9; border-radius: 10px; padding: 10px 12px; color: #32190f; background: #fffdf8; font: inherit; font-size: 13px; font-weight: 600; letter-spacing: 0; text-align: left; cursor: pointer; transition: border-color .16s ease, background-color .16s ease, box-shadow .16s ease; }
-.campaign-form .campaign-select-trigger:hover { border-color: #c59b66; background: #fffaf0; color: #32190f; }
+.checkout-form .campaign-select { gap: 5px; }
+.checkout-form .campaign-select-label { color: rgb(110, 74, 52); font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase; }
+.campaign-form .campaign-select-trigger,
+.checkout-form .campaign-select-trigger { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid #ddc9a9; border-radius: 10px; padding: 10px 12px; color: #32190f; background: #fffdf8; font: inherit; font-size: 13px; font-weight: 600; letter-spacing: 0; text-align: left; cursor: pointer; transition: border-color .16s ease, background-color .16s ease, box-shadow .16s ease; }
+.checkout-form .campaign-select-trigger { min-height: 42px; font-weight: 500; }
+.checkout-form .campaign-select-trigger.is-placeholder { color: #9e8875; font-weight: 400; }
+.checkout-form .campaign-select-trigger.is-invalid { border-color: #c24b33; box-shadow: 0 0 0 3px rgba(194, 75, 51, .12); }
+.campaign-form .campaign-select-trigger:hover,
+.checkout-form .campaign-select-trigger:hover { border-color: #c59b66; background: #fffaf0; color: #32190f; }
 .campaign-select-trigger i { width: 8px; height: 8px; flex: 0 0 auto; border-right: 1.7px solid currentColor; border-bottom: 1.7px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform .16s ease; }
 .campaign-select.is-open .campaign-select-trigger { border-color: #bd8846; box-shadow: 0 0 0 3px rgba(189, 136, 70, .14); background: #fffdf8; color: #32190f; }
 .campaign-select.is-open .campaign-select-trigger i { transform: rotate(225deg) translate(-1px, -1px); }
-.campaign-form .campaign-select-trigger:focus-visible { outline: 2px solid #bd8846; outline-offset: 2px; }
-.campaign-select-options { position: absolute; z-index: 31; top: calc(100% + 4px); right: 0; left: 0; display: grid; max-height: 190px; gap: 2px; overflow-y: auto; padding: 4px; border: 1px solid #d8bd91; border-radius: 10px; background: #fffaf0; box-shadow: 0 12px 28px rgba(48,27,13,.2); }
-.campaign-form .campaign-select-options button { width: 100%; min-height: 38px; border: 0; border-radius: 6px; padding: 9px 11px; color: #43281a; background: transparent; font: inherit; font-size: 13px; font-weight: 600; letter-spacing: 0; text-align: left; cursor: pointer; transition: background-color .14s ease, color .14s ease; }
-.campaign-form .campaign-select-options button:hover, .campaign-form .campaign-select-options button:focus-visible, .campaign-form .campaign-select-options button[aria-selected="true"] { outline: none; color: #351b10; background: #f1dfbf; }
+.campaign-form .campaign-select-trigger:focus-visible,
+.checkout-form .campaign-select-trigger:focus-visible { outline: 2px solid #bd8846; outline-offset: 2px; }
+.campaign-select-options { position: absolute; z-index: 31; top: calc(100% + 4px); right: 0; left: 0; display: grid; max-height: 210px; gap: 2px; overflow-y: auto; padding: 4px; border: 1px solid #d8bd91; border-radius: 10px; background: #fffaf0; box-shadow: 0 12px 28px rgba(48,27,13,.2); }
+.campaign-form .campaign-select-options button,
+.checkout-form .campaign-select-options button { width: 100%; min-height: 36px; border: 0; border-radius: 6px; padding: 8px 11px; color: #43281a; background: transparent; font: inherit; font-size: 13px; font-weight: 600; letter-spacing: 0; text-align: left; cursor: pointer; transition: background-color .14s ease, color .14s ease; }
+.campaign-form .campaign-select-options button:hover, .campaign-form .campaign-select-options button:focus-visible, .campaign-form .campaign-select-options button[aria-selected="true"],
+.checkout-form .campaign-select-options button:hover, .checkout-form .campaign-select-options button:focus-visible, .checkout-form .campaign-select-options button[aria-selected="true"] { outline: none; color: #351b10; background: #f1dfbf; }
 .campaign-form select, .campaign-admin select { box-sizing: border-box; max-width: 100%; color-scheme: light; accent-color: #bd8846; }
 .campaign-form select option, .campaign-admin select option { background-color: #fff8e9; color: #32190f; }
 .campaign-form select option:checked, .campaign-admin select option:checked { background: #e8c27f linear-gradient(0deg, #e8c27f, #e8c27f); color: #32190f; }

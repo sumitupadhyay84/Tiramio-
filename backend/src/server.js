@@ -9,6 +9,7 @@ const rateLimit = require('express-rate-limit');
 const multer = require('multer');
 const { z } = require('zod');
 const { pool } = require('./db');
+const { formatDeliveryAddress, validateApiDeliveryOrder } = require('../../src/lib/deliveryZones.mjs');
 
 const app = express();
 const port = Number(process.env.PORT || 4000);
@@ -52,6 +53,8 @@ const orderSchema = z.object({
   customerName: z.string().trim().min(2).max(80),
   phone: z.string().regex(/^[6-9]\d{9}$/),
   fulfilment: z.enum(['Pickup', 'Delivery']),
+  deliveryCity: z.string().trim().max(80).nullable().optional(),
+  pincode: z.string().trim().max(10).nullable().optional(),
   address: z.string().trim().max(500).nullable().optional(),
   notes: z.string().trim().max(1000).nullable().optional(),
   payment: z.string().optional().default('UPI payment'),
@@ -245,6 +248,16 @@ app.post('/api/orders', orderCreateLimiter, asyncRoute(async (req, res) => {
   const parsed = orderSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: 'Please check the order details.', errors: parsed.error.flatten() });
   const data = parsed.data;
+  const deliveryCheck = validateApiDeliveryOrder({
+    fulfilment: data.fulfilment,
+    deliveryCity: data.deliveryCity,
+    pincode: data.pincode,
+    address: data.address
+  });
+  if (!deliveryCheck.ok) return res.status(400).json({ message: deliveryCheck.message });
+  const formattedAddress = data.fulfilment === 'Delivery'
+    ? formatDeliveryAddress({ address: data.address, city: data.deliveryCity, pincode: data.pincode })
+    : null;
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -259,7 +272,7 @@ app.post('/api/orders', orderCreateLimiter, asyncRoute(async (req, res) => {
     const inserted = await client.query(
       `INSERT INTO orders (order_ref, customer_name, phone, fulfilment, delivery_address, notes, payment_method, upi_id, payment_id, status, payment_status, total_paise)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'placed',$10,$11) RETURNING id, order_ref, status, total_paise, created_at`,
-      [ref, data.customerName, data.phone, data.fulfilment, data.address || null, data.notes || null, data.payment, data.upiId || null, data.paymentId || null, paymentStatus, total]
+      [ref, data.customerName, data.phone, data.fulfilment, formattedAddress, data.notes || null, data.payment, data.upiId || null, data.paymentId || null, paymentStatus, total]
     );
     await client.query(
       `INSERT INTO order_status_events (order_id, status, note) VALUES ($1, 'placed', $2)`,
