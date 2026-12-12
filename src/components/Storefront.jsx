@@ -7,8 +7,9 @@ import { motion, useReducedMotion } from 'motion/react';
 import Lenis from 'lenis';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { AlertCircle, ArrowLeft, ArrowUpRight, CakeSlice, Check, CheckCircle2, CirclePlay, Coffee, Copy, Gift, Heart, Info, Instagram, Leaf, Mail, MapPin, Menu, MessageCircle, Minus, Package, Phone, Plus, QrCode, ShoppingBag, Sparkles, Truck, X, Youtube } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowUpRight, CakeSlice, Check, CheckCircle2, ChevronDown, Coffee, Copy, Gift, Heart, Info, Instagram, Leaf, Mail, MapPin, MessageCircle, Minus, Package, Phone, Plus, QrCode, ShoppingBag, Sparkles, Truck, X, Youtube } from 'lucide-react';
 import CustomerReviews from './CustomerReviews';
+import SiteHeader from './SiteHeader';
 import { normalizeCampaignFlatNumber, normalizeIndianMobile } from '@/lib/campaignRules.mjs';
 import {
   DELIVERY_CITY_OPTIONS,
@@ -245,6 +246,12 @@ export default function Storefront() {
   const [campaignCustomer, setCampaignCustomer] = useState({ name: '', flatNumber: '', fulfilment: 'Pickup', address: '' });
   const headerRef = useRef(null);
   const heroRef = useRef(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || new URLSearchParams(window.location.search).get('openCart') !== 'true') return;
+    setModal('cart');
+    window.history.replaceState(null, '', '/');
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -792,25 +799,14 @@ export default function Storefront() {
     <>
       <div className="scroll-progress"><span className="progress-bar" /></div>
       <div className="announcement"><span className="sparkle">✦</span> A little box of happiness, made with care <span className="sparkle">✦</span></div>
-      <header ref={headerRef} className="site-header" id="top">
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a className="brand" href="/" onClick={e => navigateToRoute(e, '/')} aria-label="Dear Misu home"><span className="brand-mark brand-image-mark"><img src="/images/dear-misu-badge.webp" alt="" width={48} height={48} /></span><span className="brand-copy"><strong>Dear Misu</strong><small>T I R A M I S U</small></span></a>
-        <nav className="desktop-nav">
-          <a href="/menu" onClick={e => navigateToRoute(e, '/menu')}>Our Menu</a>
-          <a href="/story" onClick={e => navigateToRoute(e, '/story')}>Our Story</a>
-          <a href="/reviews" onClick={e => navigateToRoute(e, '/reviews')}>Customer Love</a>
-          <a href="/track" onClick={e => navigateToRoute(e, '/track')}>Track Order</a>
-          <a href="/order-smile" onClick={e => navigateToRoute(e, '/order-smile')}>Order Smile</a>
-        </nav>
-        <div className="header-actions"><button className="cart-trigger" onClick={() => open('cart')}><ShoppingBag size={16} /><span>Your Box</span><b>{count}</b></button><button className="menu-toggle" onClick={() => setMobileNav(!mobileNav)} aria-label="Toggle navigation">{mobileNav ? <X /> : <Menu />}</button></div>
-      </header>
+      <SiteHeader count={count} onOpenCart={() => open('cart')} onNavigate={navigateToRoute} headerRef={headerRef} mobileNav={mobileNav} setMobileNav={setMobileNav} renderMobileNav={false} />
       {mobileNav && (
         <nav className="mobile-nav open">
+          <a href="/create-gift">Create a Gift</a>
           <a onClick={e => navigateToRoute(e, '/menu')} href="/menu">Our Menu</a>
           <a onClick={e => navigateToRoute(e, '/story')} href="/story">Our Story</a>
           <a onClick={e => navigateToRoute(e, '/reviews')} href="/reviews">Customer Love</a>
           <a onClick={e => navigateToRoute(e, '/track')} href="/track">Track Order</a>
-          <a onClick={e => navigateToRoute(e, '/order-smile')} href="/order-smile">Order Smile</a>
           <a href="/review" style={{ color: 'var(--gold)' }}>Share Your Review ♡</a>
         </nav>
       )}
@@ -838,8 +834,8 @@ export default function Storefront() {
               <p className="hero-tagline reveal-block">Layers of Love, in Every Bite.</p>
               <p className="hero-desc reveal-block"><span className="hero-desc-desktop">Meet your new little indulgence: soft coffee-kissed layers, dreamy cream and a generous snowfall of cocoa.</span><span className="hero-desc-mobile">Meet your new little indulgence — soft coffee-kissed layers, dreamy cream and a generous snowfall of cocoa.</span></p>
               <div className="hero-actions reveal-block">
+                <a className="button button-light" href="/create-gift">Create a Gift <Gift size={16} /></a>
                 <a className="button button-dark" href="/menu" onClick={e => navigateToRoute(e, '/menu')}>Explore Our Desserts <ArrowUpRight size={16} /></a>
-                <button className="button button-light" onClick={() => open('qr')}><CirclePlay size={18} /> Discover Our Story</button>
               </div>
               <div className="hero-proof reveal-block"><span className="proof-stars">♥</span><span>MADE WITH LOVE · CREATED FOR YOU</span></div>
             </div>
@@ -850,7 +846,7 @@ export default function Storefront() {
             <div className="hero-badge"><span>THE</span><strong>Little<br />Luxury</strong><em>You Deserve</em></div>
           </div>
           {societyCampaign && <section className="society-offer-banner" aria-label="Society Special Spin and Win"><div className="society-offer-wheel" aria-hidden="true"><div><Gift size={19} /></div></div><div className="society-offer-copy"><span>Society Special Offer</span><h2>Spin the Wheel. <em>Win Your Misu Surprise!</em></h2></div><p className="society-offer-description">Get a chance to win up to<br /><strong>50% off</strong> on your next Dear Misu order.</p><button type="button" onClick={startSocietyCampaign}>SPIN &amp; WIN NOW <ArrowUpRight size={17} /></button></section>}
-          <div className="hero-scroll"><span>Scroll to explore</span><span className="scroll-arrow">⌄</span></div>
+          <div className="hero-scroll"><span>Scroll to explore</span><span className="scroll-arrow"><ChevronDown size={16} strokeWidth={1.5} /></span></div>
           <WaveDivider variant="hero" fill="var(--paper)" underFill="rgba(198, 163, 106, 0.16)" stroke="rgba(198, 163, 106, 0.55)" />
         </section>
         <div className="mobile-benefits" aria-label="Premium ingredients, freshly handcrafted, made with love">
@@ -1042,7 +1038,7 @@ export default function Storefront() {
             </div>
           </div>
           <div className="footer-links">
-            <div className="footer-col"><b>EXPLORE</b><a href="/menu" onClick={e => navigateToRoute(e, '/menu')}>Our Menu</a><a href="/story" onClick={e => navigateToRoute(e, '/story')}>Our Story</a><a href="/reviews" onClick={e => navigateToRoute(e, '/reviews')}>Customer Love</a><a href="/review">Leave a Review</a><a href="/track" onClick={e => navigateToRoute(e, '/track')}>Track Order</a><a href="/order-smile" onClick={e => navigateToRoute(e, '/order-smile')}>Order Smile</a></div>
+            <div className="footer-col"><b>EXPLORE</b><a href="/create-gift">Create a Gift</a><a href="/menu" onClick={e => navigateToRoute(e, '/menu')}>Our Menu</a><a href="/story" onClick={e => navigateToRoute(e, '/story')}>Our Story</a><a href="/reviews" onClick={e => navigateToRoute(e, '/reviews')}>Customer Love</a><a href="/review">Leave a Review</a><a href="/track" onClick={e => navigateToRoute(e, '/track')}>Track Order</a></div>
             <div className="footer-col"><b>GOOD TO KNOW</b><span><Package size={20} />Dessert made with care</span><span><Truck size={20} />Pickup / Delivery Confirmation</span></div>
             <div className="footer-col footer-support">
               <b>CUSTOMER CARE</b>
