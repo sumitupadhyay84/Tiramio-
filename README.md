@@ -151,3 +151,13 @@ The production frontend loads the active catalogue from `GET /api/products`, and
 - **Locally authored CSS** for the responsive design system and art-directed layouts. This storefront already has custom CSS components; introducing Tailwind during this iteration would add a dependency without improving the product experience or browser compatibility. **Three.js is intentionally not required** for the first release: the Google Flow product film supplies the cinematic visual, while a full-time WebGL scene would add weight without helping customers choose and order quickly.
 
 This repository is a build-ready starter, not a deployed production service. The standalone preview is usable now; live database tracking and Razorpay payments require the configuration steps above.
+
+### Create a Gift WhatsApp flow
+
+The Next.js create-gift form submits to `POST /api/gifts`. The route validates the selected sentiment, acrylic box, gift packaging, card, recipient details, Indian mobile number, address, city, state and PIN code on the server. It stores the enquiry in PostgreSQL when `DATABASE_URL` is configured, and uses `data/gift-enquiries.json` for local development otherwise. Apply the idempotent table migration before using the flow with PostgreSQL:
+
+```bash
+psql "$DATABASE_URL" -f database/gift-enquiries.sql
+```
+
+This is guest checkout: the project has no customer account or OTP provider. The public endpoint checks same-origin requests, allows five submissions per IP per minute per app process, and builds the WhatsApp message and destination on the server. Set `NEXT_PUBLIC_WHATSAPP_NUMBER` for the business WhatsApp destination. A successful submission opens WhatsApp; it does not create a paid order or verify that the customer sent the message.
