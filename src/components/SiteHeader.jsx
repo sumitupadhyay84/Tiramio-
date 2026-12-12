@@ -4,14 +4,14 @@ import { Menu, ShoppingBag, X } from 'lucide-react';
 import Link from 'next/link';
 
 const navItems = [
-  ['Create a Gift', '/create-gift'],
+  ['Create Gift', '/create-gift'],
   ['Our Menu', '/menu'],
   ['Our Story', '/story'],
   ['Customer Love', '/reviews'],
   ['Track Order', '/track'],
 ];
 
-export default function SiteHeader({ count = 0, onOpenCart, onNavigate, routeHref = route => route, headerRef, mobileNav = false, setMobileNav = () => {}, renderMobileNav = true, activeRoute = '' }) {
+export default function SiteHeader({ count = 0, onOpenCart, onNavigate, routeHref = route => route, headerRef, mobileNav = false, setMobileNav = () => { }, renderMobileNav = true, activeRoute = '' }) {
   const navigate = (event, route) => {
     setMobileNav(false);
     if (route !== '/create-gift') onNavigate?.(event, route);

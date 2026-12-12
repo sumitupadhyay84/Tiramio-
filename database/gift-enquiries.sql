@@ -1,6 +1,6 @@
 CREATE TABLE IF NOT EXISTS gift_enquiries (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  emotion TEXT NOT NULL CHECK (emotion IN ('happy','thank-you','sorry','proud')),
+  emotion TEXT NOT NULL CONSTRAINT gift_enquiries_emotion_check CHECK (emotion IN ('happy','thank-you','sorry','my-love','proud')),
   acrylic_box TEXT NOT NULL CHECK (acrylic_box IN ('classic','square')),
   gift_package_id TEXT NOT NULL CHECK (gift_package_id IN ('love','celebrate','gratitude','because')),
   greeting_card TEXT NOT NULL CHECK (greeting_card IN ('I''m Sorry','Happy Birthday','With Love','Thank You')),
@@ -16,3 +16,5 @@ CREATE TABLE IF NOT EXISTS gift_enquiries (
 CREATE INDEX IF NOT EXISTS idx_gift_enquiries_phone_created ON gift_enquiries(phone, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_gift_enquiries_created ON gift_enquiries(created_at DESC);
 ALTER TABLE gift_enquiries ADD COLUMN IF NOT EXISTS gift_package_id TEXT NOT NULL DEFAULT 'love' CHECK (gift_package_id IN ('love','celebrate','gratitude','because'));
+ALTER TABLE gift_enquiries DROP CONSTRAINT IF EXISTS gift_enquiries_emotion_check;
+ALTER TABLE gift_enquiries ADD CONSTRAINT gift_enquiries_emotion_check CHECK (emotion IN ('happy','thank-you','sorry','my-love','proud'));

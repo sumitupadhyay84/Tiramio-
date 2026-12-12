@@ -267,7 +267,7 @@ export default function Storefront() {
       return next;
     });
   };
-  const startSocietyCampaign = () => { setCampaignPhone(''); setCampaignCouponCode(''); setCampaignUseCoupon(false); setCampaignMobile(''); setCampaignSociety(societyCampaign?.societies?.[0] || ''); setCampaignEntry(null); setCampaignCustomer({ name: '', flatNumber: '', fulfilment: 'Pickup', address: '' }); setCampaignError(''); setCampaignFieldErrors({}); setCampaignStep('mobile'); };
+  const startSocietyCampaign = () => { setCampaignPhone(''); setCampaignCouponCode(''); setCampaignUseCoupon(false); setCampaignMobile(''); setCampaignSociety(societyCampaign?.societies?.[0] || ''); setCampaignEntry(null); setCampaignWheelRotation(0); setCampaignCustomer({ name: '', flatNumber: '', fulfilment: 'Pickup', address: '' }); setCampaignError(''); setCampaignFieldErrors({}); setCampaignStep('mobile'); };
   const checkCampaignMobile = async event => {
     event.preventDefault(); if (campaignBusy) return;
     const errs = {};
@@ -316,7 +316,7 @@ export default function Storefront() {
       }
       const index = Math.max(0, societyCampaign.prizes.findIndex(item => Number(item.discountPercentage) === Number(data.entry.discountPercentage)));
       const offset = (360 - (index * 72 + 36) + 360) % 360;
-      setCampaignWheelRotation(value => value + 1800 + offset);
+      setCampaignWheelRotation(value => value - (value % 360) + 1800 + offset);
       window.setTimeout(() => { setCampaignEntry(data.entry); setCampaignStep('result'); setCampaignBusy(false); }, 3500);
     } catch (error) { setCampaignError(error.message); setCampaignBusy(false); }
   };
@@ -802,7 +802,7 @@ export default function Storefront() {
       <SiteHeader count={count} onOpenCart={() => open('cart')} onNavigate={navigateToRoute} headerRef={headerRef} mobileNav={mobileNav} setMobileNav={setMobileNav} renderMobileNav={false} />
       {mobileNav && (
         <nav className="mobile-nav open">
-          <a href="/create-gift">Create a Gift</a>
+          <a href="/create-gift">Create Gift</a>
           <a onClick={e => navigateToRoute(e, '/menu')} href="/menu">Our Menu</a>
           <a onClick={e => navigateToRoute(e, '/story')} href="/story">Our Story</a>
           <a onClick={e => navigateToRoute(e, '/reviews')} href="/reviews">Customer Love</a>
@@ -834,7 +834,7 @@ export default function Storefront() {
               <p className="hero-tagline reveal-block">Layers of Love, in Every Bite.</p>
               <p className="hero-desc reveal-block"><span className="hero-desc-desktop">Meet your new little indulgence: soft coffee-kissed layers, dreamy cream and a generous snowfall of cocoa.</span><span className="hero-desc-mobile">Meet your new little indulgence — soft coffee-kissed layers, dreamy cream and a generous snowfall of cocoa.</span></p>
               <div className="hero-actions reveal-block">
-                <a className="button button-light" href="/create-gift">Create a Gift <Gift size={16} /></a>
+                <a className="button button-light" href="/create-gift">Create Gift <Gift size={16} /></a>
                 <a className="button button-dark" href="/menu" onClick={e => navigateToRoute(e, '/menu')}>Explore Our Desserts <ArrowUpRight size={16} /></a>
               </div>
               <div className="hero-proof reveal-block"><span className="proof-stars">♥</span><span>MADE WITH LOVE · CREATED FOR YOU</span></div>
@@ -1038,7 +1038,7 @@ export default function Storefront() {
             </div>
           </div>
           <div className="footer-links">
-            <div className="footer-col"><b>EXPLORE</b><a href="/create-gift">Create a Gift</a><a href="/menu" onClick={e => navigateToRoute(e, '/menu')}>Our Menu</a><a href="/story" onClick={e => navigateToRoute(e, '/story')}>Our Story</a><a href="/reviews" onClick={e => navigateToRoute(e, '/reviews')}>Customer Love</a><a href="/review">Leave a Review</a><a href="/track" onClick={e => navigateToRoute(e, '/track')}>Track Order</a></div>
+            <div className="footer-col"><b>EXPLORE</b><a href="/create-gift">Create Gift</a><a href="/menu" onClick={e => navigateToRoute(e, '/menu')}>Our Menu</a><a href="/story" onClick={e => navigateToRoute(e, '/story')}>Our Story</a><a href="/reviews" onClick={e => navigateToRoute(e, '/reviews')}>Customer Love</a><a href="/review">Leave a Review</a><a href="/track" onClick={e => navigateToRoute(e, '/track')}>Track Order</a></div>
             <div className="footer-col"><b>GOOD TO KNOW</b><span><Package size={20} />Dessert made with care</span><span><Truck size={20} />Pickup / Delivery Confirmation</span></div>
             <div className="footer-col footer-support">
               <b>CUSTOMER CARE</b>

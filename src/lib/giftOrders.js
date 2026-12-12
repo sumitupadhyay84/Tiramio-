@@ -7,7 +7,7 @@ const FEELINGS = new Map([
   ['happy', 'Happy'],
   ['thank-you', 'Thank You'],
   ['sorry', 'Sorry'],
-  ['proud', 'Proud Moment'],
+  ['my-love', 'My Love'],
 ]);
 const BOXES = new Map([
   ['classic', { name: 'Classic Acrylic', capacity: '250 ml' }],

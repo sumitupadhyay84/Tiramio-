@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Frown, Handshake, Heart, Star } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Frown, Handshake, Heart, Smile } from 'lucide-react';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import { Swiper, SwiperSlide } from 'swiper/react';
@@ -14,7 +14,7 @@ const emotions = [
   { id: 'happy', name: 'Happy', mark: '✦', line: 'Make someone smile.' },
   { id: 'thank-you', name: 'Thank You', mark: '♡', line: 'For all they do.' },
   { id: 'sorry', name: 'Sorry', mark: '…', line: 'A gentle way to begin.' },
-  { id: 'proud', name: 'Proud Moment', mark: '✺', line: 'Celebrate their journey.' },
+  { id: 'my-love', name: 'My Love', mark: '♥', line: 'For someone special.' },
 ];
 
 const boxes = [
@@ -29,13 +29,13 @@ const giftPackages = [
   { id: 'because', name: 'Just Because', note: 'A little surprise', image: '/images/gift-package-because.webp' },
 ];
 const greetingCards = [
-  { id: 'sorry', title: "I'm Sorry", image: '/images/dearmisu-greeting-sorry.webp' },
   { id: 'birthday', title: 'Happy Birthday', image: '/images/dearmisu-greeting-birthday.webp' },
-  { id: 'love', title: 'With Love', image: '/images/dearmisu-greeting-love.webp' },
   { id: 'thank-you', title: 'Thank You', image: '/images/dearmisu-greeting-thank-you.webp' },
+  { id: 'sorry', title: "I'm Sorry", image: '/images/dearmisu-greeting-sorry.webp' },
+  { id: 'love', title: 'With Love', image: '/images/dearmisu-greeting-love.webp' },
 ];
 
-const greetingByEmotion = { happy: 'birthday', 'thank-you': 'thank-you', sorry: 'sorry', proud: 'birthday' };
+const greetingByEmotion = { happy: 'birthday', 'thank-you': 'thank-you', sorry: 'sorry', 'my-love': 'love' };
 
 const emptyAddress = { name: '', phone: '', address: '', city: '', state: '', pin: '' };
 
@@ -167,7 +167,7 @@ export default function CreateGiftPage() {
           {!wordsStep ? <div className="customization-steps">
             <section className="custom-step">
               <h2><span>01</span> Choose a Feeling</h2>
-              <div className="emotion-row">{emotions.map(item => { const Icon = { happy: Heart, 'thank-you': Handshake, sorry: Frown, proud: Star }[item.id]; return <button type="button" key={item.id} aria-pressed={emotionId === item.id} className={`emotion-choice ${emotionId === item.id ? 'selected' : ''}`} onClick={() => selectEmotion(item.id)}><span className="choice-mark"><Icon size={29} strokeWidth={1.9} /></span><strong>{item.name}</strong>{emotionId === item.id && <Check size={13} className="choice-check" />}</button>; })}</div>
+              <div className="emotion-row">{emotions.map(item => { const Icon = { happy: Smile, 'thank-you': Handshake, sorry: Frown, 'my-love': Heart }[item.id]; return <button type="button" key={item.id} aria-pressed={emotionId === item.id} className={`emotion-choice ${emotionId === item.id ? 'selected' : ''}`} onClick={() => selectEmotion(item.id)}><span className="choice-mark"><Icon size={29} strokeWidth={1.9} /></span><strong>{item.name}</strong>{emotionId === item.id && <Check size={13} className="choice-check" />}</button>; })}</div>
             </section>
 
             <section className="custom-step">

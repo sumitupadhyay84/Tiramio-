@@ -23,7 +23,7 @@ function assertInvalid(input) {
 }
 
 test('gift validation accepts every supported choice and returns normalized data', () => {
-  for (const emotion of ['happy', 'thank-you', 'sorry', 'proud']) {
+  for (const emotion of ['happy', 'thank-you', 'sorry', 'my-love']) {
     assert.equal(validateGiftEnquiry({ ...validGift, emotion }).emotion, emotion);
   }
   for (const boxId of ['classic', 'square']) {
@@ -121,7 +121,7 @@ test('valid gift enquiry persists locally and builds the complete WhatsApp hando
     for (const key of keys) delete process.env[key];
     process.env.NEXT_PUBLIC_WHATSAPP_NUMBER = '919876543210';
     const { createGiftEnquiry } = await import(`../../src/lib/giftOrders.js?local-storage-test=${Date.now()}`);
-    const result = await createGiftEnquiry({ ...validGift, giftPackageId: 'gratitude', boxId: 'square' });
+    const result = await createGiftEnquiry({ ...validGift, emotion: 'my-love', card: 'With Love', giftPackageId: 'gratitude', boxId: 'square' });
     const rows = JSON.parse(fs.readFileSync(path.join(temporaryRoot, 'data', 'gift-enquiries.json'), 'utf8'));
     assert.equal(rows.length, 1);
     assert.equal(rows[0].id, result.enquiryId);
@@ -130,6 +130,8 @@ test('valid gift enquiry persists locally and builds the complete WhatsApp hando
     assert.equal(whatsapp.hostname, 'wa.me');
     assert.equal(whatsapp.pathname, '/919876543210');
     const message = whatsapp.searchParams.get('text');
+    assert.match(message, /Gift sentiment: My Love/);
+    assert.match(message, /Greeting card: With Love/);
     assert.match(message, /Acrylic box: Square Acrylic \(350 ml\)/);
     assert.match(message, /Gift packaging: Deep Gratitude/);
     assert.match(message, /Recipient name: Harshit/);

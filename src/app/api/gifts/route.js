@@ -32,8 +32,8 @@ export async function POST(request) {
     const result = await createGiftEnquiry(body);
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
-    if ((error.code === '42P01' && String(error.message || '').includes('gift_enquiries')) || (error.code === '42703' && String(error.message || '').includes('gift_package_id'))) {
-      console.error('POST /api/gifts error: gift_enquiries table is missing.');
+    if ((error.code === '42P01' && String(error.message || '').includes('gift_enquiries')) || (error.code === '42703' && String(error.message || '').includes('gift_package_id')) || (error.code === '23514' && String(error.constraint || error.message || '').includes('gift_enquiries_emotion_check'))) {
+      console.error('POST /api/gifts error: gift_enquiries table is missing or outdated.');
       return NextResponse.json({ message: 'Gift request storage is not initialized. Apply database/gift-enquiries.sql, then try again.' }, { status: 503 });
     }
     const status = error.statusCode || (error instanceof SyntaxError ? 400 : 500);

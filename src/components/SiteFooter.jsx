@@ -23,7 +23,7 @@ export default function SiteFooter({ onNavigate, routeHref = route => route, wha
           </div>
         </div>
         <div className="footer-links">
-          <div className="footer-col"><b>EXPLORE</b><Link href="/create-gift">Create a Gift</Link><a href={routeHref('/menu')} onClick={event => navigate(event, '/menu')}>Our Menu</a><a href={routeHref('/story')} onClick={event => navigate(event, '/story')}>Our Story</a><a href={routeHref('/reviews')} onClick={event => navigate(event, '/reviews')}>Customer Love</a><Link href="/review">Leave a Review</Link><a href={routeHref('/track')} onClick={event => navigate(event, '/track')}>Track Order</a></div>
+          <div className="footer-col"><b>EXPLORE</b><Link href="/create-gift">Create Gift</Link><a href={routeHref('/menu')} onClick={event => navigate(event, '/menu')}>Our Menu</a><a href={routeHref('/story')} onClick={event => navigate(event, '/story')}>Our Story</a><a href={routeHref('/reviews')} onClick={event => navigate(event, '/reviews')}>Customer Love</a><Link href="/review">Leave a Review</Link><a href={routeHref('/track')} onClick={event => navigate(event, '/track')}>Track Order</a></div>
           <div className="footer-col"><b>GOOD TO KNOW</b><span><Package size={20} />Dessert made with care</span><span><Truck size={20} />Pickup / Delivery Confirmation</span></div>
           <div className="footer-col footer-support">
             <b>CUSTOMER CARE</b>
