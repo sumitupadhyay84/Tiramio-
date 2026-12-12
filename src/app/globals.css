@@ -4370,7 +4370,7 @@ button {
 .hero-copy h1 {
   letter-spacing: -0.07em;
   margin: 22px 0px 18px;
-  font-size: clamp(3.2rem, 6.15vw, 5.45rem);
+  font-size: clamp(3.2rem, 6.15vw, 5.1rem);
   line-height: 0.9;
 }
 
@@ -4663,7 +4663,7 @@ button {
 
 .hero.section-wrap {
   background-color: rgb(43, 23, 15);
-  background-image: url("/images/dearmisu-hero-background.webp");
+  background-image: url("/images/dearmisu-home-background.png");
   background-position: center center;
   background-repeat: no-repeat;
   background-size: cover;
@@ -4685,8 +4685,8 @@ button {
   width: min(54%, 620px);
   max-width: 620px;
   position: absolute;
-  top: 50%;
-  left: clamp(40px, 5.6vw, 78px);
+  top: calc(50% - 20px);
+  left: calc(clamp(40px, 5.6vw, 78px) + 20px);
   transform: translateY(-50%);
 }
 
@@ -12103,7 +12103,7 @@ main + .section-curve-divider {
     border: 0;
     border-radius: 0;
     background-color: #2b150d;
-    background-image: url('/images/dearmisu-hero-background.webp');
+    background-image: url('/images/dearmisu-home-background.png');
     background-position: 72% center;
     background-size: cover;
     box-shadow: none;
