@@ -7617,7 +7617,11 @@ main + .section-curve-divider {
   }
 
   body {
-    padding-bottom: calc(var(--mobile-order-bar-height) + env(safe-area-inset-bottom) + 8px);
+    padding-bottom: 0;
+  }
+
+  body:has(.floating-order) .site-footer {
+    padding-bottom: calc(var(--mobile-order-bar-height) + env(safe-area-inset-bottom) + 32px);
   }
 
   .site-header {
