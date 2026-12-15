@@ -28,6 +28,11 @@ export default function SiteHeader({ count = 0, onOpenCart, onNavigate, routeHre
           {navItems.map(([label, route]) => <a key={route} href={routeHref(route)} aria-current={route === activeRoute ? 'page' : undefined} onClick={event => navigate(event, route)}>{label}</a>)}
         </nav>
         <div className="header-actions">
+          <a className="ownly-header-link" href="https://play.google.com/store/apps/details?id=com.ownly.customer" target="_blank" rel="noopener noreferrer" aria-label="Order Dear Misu on OWNLY by Rapido">
+            <img src="/images/ownly-hot-pink-icon.png" alt="" width="36" height="36" />
+            <span className="ownly-header-label"><strong>Order on OWNLY</strong><small>BY RAPIDO</small></span>
+          </a>
+
           {onOpenCart ? <button className="cart-trigger" type="button" onClick={onOpenCart}><ShoppingBag size={16} /><span>Your Box</span><b>{count}</b></button> : <Link className="cart-trigger" href="/?openCart=true"><ShoppingBag size={16} /><span>Your Box</span><b>{count}</b></Link>}
           <button className="menu-toggle" type="button" onClick={() => setMobileNav(value => !value)} aria-label={mobileNav ? 'Close navigation' : 'Open navigation'} aria-expanded={mobileNav}>{mobileNav ? <X /> : <Menu />}</button>
         </div>
