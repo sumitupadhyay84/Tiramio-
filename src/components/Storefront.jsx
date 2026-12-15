@@ -798,7 +798,7 @@ export default function Storefront() {
   return (
     <>
       <div className="scroll-progress"><span className="progress-bar" /></div>
-      <div className="announcement"><span className="sparkle">✦</span> A little box of happiness, made with care <span className="sparkle">✦</span></div>
+      <a className="announcement" href="https://play.google.com/store/apps/details?id=com.ownly.customer" target="_blank" rel="noreferrer" aria-label="Order Dear Misu on OWNLY by Rapido">✦ NOW AVAILABLE ON OWNLY BY RAPIDO ✦</a>
       <SiteHeader count={count} onOpenCart={() => open('cart')} onNavigate={navigateToRoute} headerRef={headerRef} mobileNav={mobileNav} setMobileNav={setMobileNav} renderMobileNav={false} />
       {mobileNav && (
         <nav className="mobile-nav open">
@@ -1039,7 +1039,7 @@ export default function Storefront() {
           </div>
           <div className="footer-links">
             <div className="footer-col"><b>EXPLORE</b><a href="/create-gift">Create Gift</a><a href="/menu" onClick={e => navigateToRoute(e, '/menu')}>Our Menu</a><a href="/story" onClick={e => navigateToRoute(e, '/story')}>Our Story</a><a href="/reviews" onClick={e => navigateToRoute(e, '/reviews')}>Customer Love</a><a href="/review">Leave a Review</a><a href="/track" onClick={e => navigateToRoute(e, '/track')}>Track Order</a></div>
-            <div className="footer-col"><b>GOOD TO KNOW</b><span><Package size={20} />Dessert made with care</span><span><Truck size={20} />Pickup / Delivery Confirmation</span></div>
+            <div className="footer-col"><b>GOOD TO KNOW</b><span><Package size={20} />Dessert made with care</span><span><Truck size={20} />Pickup / Delivery Confirmation</span><div className="footer-fssai"><span className="footer-fssai-logo"><img src="/images/fssai-logo.png" alt="" width="96" height="48" /></span><span className="footer-fssai-number"><small>FSSAI Registration No.</small><strong>22726922001763</strong></span></div></div>
             <div className="footer-col footer-support">
               <b>CUSTOMER CARE</b>
               <h3 className="footer-care-heading">Need a little help?</h3>
