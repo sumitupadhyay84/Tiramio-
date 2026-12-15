@@ -24,7 +24,7 @@ export default function SiteFooter({ onNavigate, routeHref = route => route, wha
         </div>
         <div className="footer-links">
           <div className="footer-col"><b>EXPLORE</b><Link href="/create-gift">Create Gift</Link><a href={routeHref('/menu')} onClick={event => navigate(event, '/menu')}>Our Menu</a><a href={routeHref('/story')} onClick={event => navigate(event, '/story')}>Our Story</a><a href={routeHref('/reviews')} onClick={event => navigate(event, '/reviews')}>Customer Love</a><Link href="/review">Leave a Review</Link><a href={routeHref('/track')} onClick={event => navigate(event, '/track')}>Track Order</a></div>
-          <div className="footer-col"><b>GOOD TO KNOW</b><span><Package size={20} />Dessert made with care</span><span><Truck size={20} />Pickup / Delivery Confirmation</span></div>
+          <div className="footer-col"><b>GOOD TO KNOW</b><span><Package size={20} />Dessert made with care</span><span><Truck size={20} />Pickup / Delivery Confirmation</span><div className="footer-fssai"><span className="footer-fssai-logo"><img src="/images/fssai-logo.png" alt="" width="96" height="48" /></span><span className="footer-fssai-number"><small>FSSAI Registration No.</small><strong>22726922001763</strong></span></div></div>
           <div className="footer-col footer-support">
             <b>CUSTOMER CARE</b>
             <h3 className="footer-care-heading">Need a little help?</h3>
