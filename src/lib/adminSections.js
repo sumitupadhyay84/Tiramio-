@@ -39,6 +39,18 @@ export const ADMIN_SECTIONS = [
     badgeLabel: 'active',
     capabilities: ['Spin & Win Rules', 'Prize Probabilities', 'Claims & Analytics'],
   },
+  {
+    id: 'products',
+    order: 3,
+    label: 'Product Management',
+    shortLabel: 'Products',
+    href: '/admin/products',
+    group: 'Operations',
+    description: 'Manage product availability across the storefront and order flows.',
+    ctaLabel: 'Manage Products',
+    icon: 'products',
+    capabilities: ['Stock Availability', 'Bulk Updates'],
+  },
 ];
 
 export function getAdminSectionByPath(pathname = '/admin') {
