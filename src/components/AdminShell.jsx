@@ -101,7 +101,7 @@ export default function AdminShell({ children }) {
     try {
       const [revRes, campRes] = await Promise.all([
         fetch(`${api}/api/admin/reviews/stats`, { headers: hdrs }).catch(() => null),
-        fetch(`${api}/api/admin/campaigns`, { headers: hdrs }).catch(() => null),
+        fetch('/api/admin/campaigns', { headers: hdrs }).catch(() => null),
       ]);
       const nextBadges = {};
       if (revRes?.ok) {
