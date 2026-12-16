@@ -191,7 +191,7 @@ export async function createCampaignEnquiry({ campaignId, body }) {
     if (body.items.some(item => !item || typeof item !== 'object' || !/^[a-z0-9-]{1,80}$/.test(String(item.productId || '')))) throw Object.assign(new Error('Check the selected products.'), { statusCode: 400 });
     const slugs = [...new Set(body.items.map(item => String(item.productId)))];
     if (slugs.length !== body.items.length) throw Object.assign(new Error('Each product can only appear once.'), { statusCode: 400 });
-    let { rows: products } = await client.query('SELECT slug,name,price_paise,image_url FROM products WHERE active AND slug=ANY($1::text[]) FOR SHARE', [slugs]);
+    let { rows: products } = await client.query('SELECT slug,name,price_paise,image_url FROM products WHERE active AND slug=ANY($1::text[]) ORDER BY slug FOR SHARE', [slugs]);
     if (products.length !== slugs.length) {
       const { rows: activeCount } = await client.query('SELECT EXISTS(SELECT 1 FROM products WHERE active) AS has_active_products');
       if (activeCount[0]?.has_active_products) throw Object.assign(new Error('A selected product is unavailable.'), { statusCode: 409 });

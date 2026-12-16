@@ -2,11 +2,13 @@ import crypto from 'node:crypto';
 import { getPool, withTransaction } from './pgDb.js';
 import { normalizeProductName } from './ordersStore.js';
 import { detectSuspiciousContent } from './reviewsStore.js';
+import stock from './productStock.cjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VALID_RECOMMENDATIONS = new Set(['Definitely!', 'Maybe', 'Not this time']);
 const VALID_DELETE_REASONS = new Set(['duplicate', 'privacy_erasure', 'legal_compliance', 'spam_fraud']);
 const VALID_ORDER_STATUSES = new Set(['placed', 'confirmed', 'preparing', 'out_for_delivery', 'delivered', 'cancelled']);
+const { isProductInStock } = stock;
 
 const PRODUCT_SLUG_MAP = {
   'Dear Misu Mini': 'mini',
@@ -56,16 +58,64 @@ async function generateOrderRef(client) {
 
 export async function getProductsPg() {
   const { rows } = await getPool().query(
-    'SELECT slug, name, price_paise, short_description, badge, image_url FROM products WHERE active = true ORDER BY sort_order'
+    'SELECT slug, name, weight_grams, price_paise, short_description, badge, image_url, is_in_stock FROM products WHERE active = true ORDER BY sort_order'
   );
   return rows.map(row => ({
     id: row.slug,
     name: row.name,
     price: row.price_paise / 100,
+    weightGrams: row.weight_grams,
     shortDescription: row.short_description,
     badge: row.badge,
     imageUrl: row.image_url,
+    isInStock: row.is_in_stock,
   }));
+}
+
+export async function getAdminProductsPg() {
+  const { rows } = await getPool().query(
+    `SELECT slug, name, weight_grams, price_paise, short_description, badge, image_url,
+            active, is_in_stock
+     FROM products ORDER BY sort_order, name`
+  );
+  return rows.map(row => ({
+    id: row.slug,
+    name: row.name,
+    weightGrams: row.weight_grams,
+    price: row.price_paise / 100,
+    shortDescription: row.short_description,
+    badge: row.badge,
+    imageUrl: row.image_url,
+    isActive: row.active,
+    isInStock: row.is_in_stock,
+  }));
+}
+
+export async function updateProductStockPg({ productIds, isInStock, all = false }) {
+  return withTransaction(async client => {
+    if (all) {
+      await client.query('SELECT slug FROM products ORDER BY slug FOR UPDATE');
+      const { rows } = await client.query(
+        'UPDATE products SET is_in_stock = $1, updated_at = now() WHERE is_in_stock IS DISTINCT FROM $1 RETURNING slug',
+        [isInStock]
+      );
+      return { updatedCount: rows.length, productIds: rows.map(row => row.slug) };
+    }
+
+    const { rows: found } = await client.query(
+      'SELECT slug FROM products WHERE slug = ANY($1::text[]) ORDER BY slug FOR UPDATE',
+      [productIds]
+    );
+    if (found.length !== productIds.length) {
+      throw Object.assign(new Error('One or more selected products could not be found.'), { statusCode: 404 });
+    }
+
+    const { rows } = await client.query(
+      'UPDATE products SET is_in_stock = $1, updated_at = now() WHERE slug = ANY($2::text[]) RETURNING slug',
+      [isInStock, productIds]
+    );
+    return { updatedCount: rows.length, productIds: rows.map(row => row.slug) };
+  });
 }
 
 export async function getNextOrderRefPg() {
@@ -81,11 +131,11 @@ export async function createOrderPg(data) {
   return withTransaction(async client => {
     const slugs = (data.items || []).map(item => String(item.productId || '').trim());
     const { rows: products } = await client.query(
-      'SELECT id, slug, name, price_paise FROM products WHERE slug = ANY($1::text[]) AND active = true FOR SHARE',
+      'SELECT id, slug, name, price_paise, is_in_stock FROM products WHERE slug = ANY($1::text[]) AND active = true ORDER BY slug FOR SHARE',
       [slugs]
     );
-    if (products.length !== new Set(slugs).size) {
-      throw Object.assign(new Error('One or more selected products are not currently available.'), { statusCode: 409 });
+    if (products.length !== new Set(slugs).size || products.some(product => !isProductInStock(product))) {
+      throw Object.assign(new Error('One or more selected products are sold out or unavailable. Remove them from your order and try again.'), { statusCode: 409 });
     }
 
     const productMap = new Map(products.map(p => [p.slug, p]));

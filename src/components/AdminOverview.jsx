@@ -45,7 +45,7 @@ export default function AdminOverview() {
       const hdrs = authHeaders();
       const [revRes, campRes] = await Promise.all([
         fetch(`${api}/api/admin/reviews/stats`, { headers: hdrs }),
-        fetch(`${api}/api/admin/campaigns`, { headers: hdrs }),
+        fetch('/api/admin/campaigns', { headers: hdrs }),
       ]);
 
       if (revRes.status === 401 || campRes.status === 401) {
@@ -73,7 +73,7 @@ export default function AdminOverview() {
 
         const primaryCampaign = activeOnes[0] || list[0];
         if (primaryCampaign) {
-          const analyticsRes = await fetch(`${api}/api/admin/campaigns/${primaryCampaign.id}/analytics`, {
+          const analyticsRes = await fetch(`/api/admin/campaigns/${primaryCampaign.id}/analytics`, {
             headers: hdrs,
           });
           if (analyticsRes.ok) {

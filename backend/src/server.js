@@ -10,6 +10,7 @@ const multer = require('multer');
 const { z } = require('zod');
 const { pool } = require('./db');
 const { formatDeliveryAddress, validateApiDeliveryOrder } = require('../../src/lib/deliveryZones.mjs');
+const { isProductInStock } = require('../../src/lib/productStock.cjs');
 
 const app = express();
 const port = Number(process.env.PORT || 4000);
@@ -240,8 +241,9 @@ const orderCreateLimiter = rateLimit({ windowMs: 60_000, limit: 10, standardHead
 const orderTrackLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 15, standardHeaders: 'draft-7', legacyHeaders: false, message: { message: 'Too many tracking attempts. Please try again later.' } });
 
 app.get('/api/products', asyncRoute(async (req, res) => {
-  const { rows } = await pool.query('SELECT slug, name, price_paise, short_description, badge, image_url, active FROM products WHERE active = true ORDER BY sort_order');
-  res.json({ products: rows.map(row => ({ id: row.slug, name: row.name, price: row.price_paise / 100, shortDescription: row.short_description, badge: row.badge, imageUrl: row.image_url })) });
+  res.set('Cache-Control', 'no-store, max-age=0');
+  const { rows } = await pool.query('SELECT slug, name, weight_grams, price_paise, short_description, badge, image_url, is_in_stock FROM products WHERE active = true ORDER BY sort_order');
+  res.json({ products: rows.map(row => ({ id: row.slug, name: row.name, weightGrams: row.weight_grams, price: row.price_paise / 100, shortDescription: row.short_description, badge: row.badge, imageUrl: row.image_url, isInStock: row.is_in_stock })) });
 }));
 
 app.post('/api/orders', orderCreateLimiter, asyncRoute(async (req, res) => {
@@ -262,8 +264,8 @@ app.post('/api/orders', orderCreateLimiter, asyncRoute(async (req, res) => {
   try {
     await client.query('BEGIN');
     const slugs = data.items.map(item => item.productId);
-    const { rows: products } = await client.query('SELECT id, slug, name, price_paise FROM products WHERE slug = ANY($1::text[]) AND active = true FOR SHARE', [slugs]);
-    if (products.length !== new Set(slugs).size) throw Object.assign(new Error('One or more selected products are not currently available.'), { statusCode: 409 });
+    const { rows: products } = await client.query('SELECT id, slug, name, price_paise, is_in_stock FROM products WHERE slug = ANY($1::text[]) AND active = true ORDER BY slug FOR SHARE', [slugs]);
+    if (products.length !== new Set(slugs).size || products.some(product => !isProductInStock(product))) throw Object.assign(new Error('One or more selected products are sold out or unavailable. Remove them from your order and try again.'), { statusCode: 409 });
     const productMap = new Map(products.map(p => [p.slug, p]));
     const items = data.items.map(item => ({ product: productMap.get(item.productId), quantity: item.quantity }));
     const total = items.reduce((sum, item) => sum + item.product.price_paise * item.quantity, 0);
