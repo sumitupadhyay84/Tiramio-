@@ -23,9 +23,9 @@ function getStorePaths() {
 }
 
 const CAMPAIGN_FALLBACK_PRODUCTS = [
-  { id: 'mini', name: 'Dear Misu Mini', price_paise: 11900, imageUrl: '/images/dearmisu-mini-card.webp', shortDescription: 'Your personal pause. Just enough to make the day sweeter.' },
-  { id: 'classic', name: 'Dear Misu Classic', price_paise: 17900, imageUrl: '/images/dearmisu-classic-card.webp', shortDescription: 'The just-right box for your favourite dessert moment.' },
-  { id: 'share', name: 'Dear Misu Share Box', price_paise: 23900, imageUrl: '/images/dearmisu-share-card.webp', shortDescription: 'More layers, more spoons, more reasons to gather.' },
+  { id: 'mini', name: 'Dear Misu Mini', price_paise: 11900, imageUrl: '/images/dearmisu-mini-real.png', shortDescription: 'Your personal pause. Just enough to make the day sweeter.' },
+  { id: 'classic', name: 'Dear Misu Classic', price_paise: 17900, imageUrl: '/images/dearmisu-classic-real.png', shortDescription: 'The just-right box for your favourite dessert moment.' },
+  { id: 'share', name: 'Dear Misu Share Box', price_paise: 23900, imageUrl: '/images/dearmisu-share-real.png', shortDescription: 'More layers, more spoons, more reasons to gather.' },
 ];
 
 const EMPTY_STORE = () => ({

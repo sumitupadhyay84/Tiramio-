@@ -151,7 +151,7 @@ export default function AdminStock() {
             : <div className="stock-product-list">{products.map(product => (
               <article className={`stock-product-row${product.isActive ? '' : ' is-inactive'}`} key={product.id}>
                 <input type="checkbox" checked={selected.includes(product.id)} onChange={() => toggleSelected(product.id)} aria-label={`Select ${product.name}`} disabled={busy} />
-                <img src={product.imageUrl || '/images/dearmisu-mini-card.webp'} alt="" />
+                <img src={product.imageUrl || '/images/dearmisu-mini-real.png'} alt={product.name} width={76} height={57} loading="eager" decoding="async" />
                 <div className="stock-product-details">
                   <strong>{product.name}</strong>
                   <span>{product.weightGrams ? `${product.weightGrams} g` : 'Size not specified'} · {formatPrice(product.price)}</span>

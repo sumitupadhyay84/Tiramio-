@@ -56,6 +56,10 @@ test('local product store persists stock toggles, audit logs, and blocks sold-ou
     const initial = getAdminProductsFile();
     assert.equal(initial.length, 3);
     assert.equal(initial.every(p => p.isInStock), true);
+    assert.deepEqual(
+      initial.map(p => p.imageUrl),
+      ['/images/dearmisu-mini-real.png', '/images/dearmisu-classic-real.png', '/images/dearmisu-share-real.png']
+    );
 
     const singleRes = updateProductStockFile({ productIds: ['mini'], isInStock: false, actorId: 'harsumit@dearmisu.com' });
     assert.deepEqual(singleRes, { updatedCount: 1, productIds: ['mini'] });

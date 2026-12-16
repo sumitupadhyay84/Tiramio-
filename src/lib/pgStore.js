@@ -109,10 +109,22 @@ export async function ensureProductsSchemaPg() {
 
         INSERT INTO products (slug, name, weight_grams, price_paise, short_description, badge, image_url, sort_order)
         VALUES
-          ('mini', 'Dear Misu Mini', NULL, 11900, 'Your personal pause. Just enough to make the day sweeter.', 'PERSONAL TREAT · SAVE ₹10', '/images/dearmisu-mini-card.webp', 1),
-          ('classic', 'Dear Misu Classic', NULL, 17900, 'The just-right box for your favourite dessert moment.', 'MOST LOVED · SAVE ₹11', '/images/dearmisu-classic-card.webp', 2),
-          ('share', 'Dear Misu Share Box', NULL, 23900, 'More layers, more spoons, more reasons to gather.', 'BEST VALUE · SAVE ₹21', '/images/dearmisu-share-card.webp', 3)
+          ('mini', 'Dear Misu Mini', NULL, 11900, 'Your personal pause. Just enough to make the day sweeter.', 'PERSONAL TREAT · SAVE ₹10', '/images/dearmisu-mini-real.png', 1),
+          ('classic', 'Dear Misu Classic', NULL, 17900, 'The just-right box for your favourite dessert moment.', 'MOST LOVED · SAVE ₹11', '/images/dearmisu-classic-real.png', 2),
+          ('share', 'Dear Misu Share Box', NULL, 23900, 'More layers, more spoons, more reasons to gather.', 'BEST VALUE · SAVE ₹21', '/images/dearmisu-share-real.png', 3)
         ON CONFLICT (slug) DO NOTHING;
+
+        UPDATE products
+        SET image_url = CASE slug
+          WHEN 'mini' THEN '/images/dearmisu-mini-real.png'
+          WHEN 'classic' THEN '/images/dearmisu-classic-real.png'
+          WHEN 'share' THEN '/images/dearmisu-share-real.png'
+          ELSE image_url
+        END,
+        updated_at = now()
+        WHERE (slug = 'mini' AND image_url = '/images/dearmisu-mini-card.webp')
+           OR (slug = 'classic' AND image_url = '/images/dearmisu-classic-card.webp')
+           OR (slug = 'share' AND image_url = '/images/dearmisu-share-card.webp');
       `);
     })().catch(error => {
       globalThis.__dearmisuProductsSchemaPromise = null;

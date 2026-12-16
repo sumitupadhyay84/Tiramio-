@@ -17,7 +17,7 @@ const FALLBACK_PRODUCTS = [
     isInStock: true,
     shortDescription: 'Your personal pause. Just enough to make the day sweeter.',
     badge: 'PERSONAL TREAT · SAVE ₹10',
-    imageUrl: '/images/dearmisu-mini-card.webp'
+    imageUrl: '/images/dearmisu-mini-real.png'
   },
   {
     id: 'classic',
@@ -26,7 +26,7 @@ const FALLBACK_PRODUCTS = [
     isInStock: true,
     shortDescription: 'The just-right box for your favourite dessert moment.',
     badge: 'MOST LOVED · SAVE ₹11',
-    imageUrl: '/images/dearmisu-classic-card.webp'
+    imageUrl: '/images/dearmisu-classic-real.png'
   },
   {
     id: 'share',
@@ -35,7 +35,7 @@ const FALLBACK_PRODUCTS = [
     isInStock: true,
     shortDescription: 'More layers, more spoons, more reasons to gather.',
     badge: 'BEST VALUE · SAVE ₹21',
-    imageUrl: '/images/dearmisu-share-card.webp'
+    imageUrl: '/images/dearmisu-share-real.png'
   }
 ];
 

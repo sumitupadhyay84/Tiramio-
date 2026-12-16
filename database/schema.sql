@@ -117,9 +117,9 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_id TEXT;
 
 INSERT INTO products (slug, name, weight_grams, price_paise, short_description, badge, image_url, sort_order)
 VALUES
-  ('mini', 'Dear Misu Mini', NULL, 11900, 'Your personal pause. Just enough to make the day sweeter.', 'PERSONAL TREAT · SAVE ₹10', '/images/dearmisu-mini-card.webp', 1),
-  ('classic', 'Dear Misu Classic', NULL, 17900, 'The just-right box for your favourite dessert moment.', 'MOST LOVED · SAVE ₹11', '/images/dearmisu-classic-card.webp', 2),
-  ('share', 'Dear Misu Share Box', NULL, 23900, 'More layers, more spoons, more reasons to gather.', 'BEST VALUE · SAVE ₹21', '/images/dearmisu-share-card.webp', 3)
+  ('mini', 'Dear Misu Mini', NULL, 11900, 'Your personal pause. Just enough to make the day sweeter.', 'PERSONAL TREAT · SAVE ₹10', '/images/dearmisu-mini-real.png', 1),
+  ('classic', 'Dear Misu Classic', NULL, 17900, 'The just-right box for your favourite dessert moment.', 'MOST LOVED · SAVE ₹11', '/images/dearmisu-classic-real.png', 2),
+  ('share', 'Dear Misu Share Box', NULL, 23900, 'More layers, more spoons, more reasons to gather.', 'BEST VALUE · SAVE ₹21', '/images/dearmisu-share-real.png', 3)
 ON CONFLICT (slug) DO UPDATE SET
   name = EXCLUDED.name,
   weight_grams = EXCLUDED.weight_grams,

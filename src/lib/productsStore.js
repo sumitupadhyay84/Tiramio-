@@ -2,6 +2,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
+const MENU_IMAGES = {
+  mini: '/images/dearmisu-mini-real.png',
+  classic: '/images/dearmisu-classic-real.png',
+  share: '/images/dearmisu-share-real.png',
+};
+
+const LEGACY_CARD_IMAGES = new Set([
+  '/images/dearmisu-mini-card.webp',
+  '/images/dearmisu-classic-card.webp',
+  '/images/dearmisu-share-card.webp',
+]);
+
 const DEFAULT_PRODUCTS = [
   {
     id: 'mini',
@@ -10,7 +22,7 @@ const DEFAULT_PRODUCTS = [
     pricePaise: 11900,
     shortDescription: 'Your personal pause. Just enough to make the day sweeter.',
     badge: 'PERSONAL TREAT · SAVE ₹10',
-    imageUrl: '/images/dearmisu-mini-card.webp',
+    imageUrl: MENU_IMAGES.mini,
     isActive: true,
     isInStock: true,
     sortOrder: 1,
@@ -22,7 +34,7 @@ const DEFAULT_PRODUCTS = [
     pricePaise: 17900,
     shortDescription: 'The just-right box for your favourite dessert moment.',
     badge: 'MOST LOVED · SAVE ₹11',
-    imageUrl: '/images/dearmisu-classic-card.webp',
+    imageUrl: MENU_IMAGES.classic,
     isActive: true,
     isInStock: true,
     sortOrder: 2,
@@ -34,7 +46,7 @@ const DEFAULT_PRODUCTS = [
     pricePaise: 23900,
     shortDescription: 'More layers, more spoons, more reasons to gather.',
     badge: 'BEST VALUE · SAVE ₹21',
-    imageUrl: '/images/dearmisu-share-card.webp',
+    imageUrl: MENU_IMAGES.share,
     isActive: true,
     isInStock: true,
     sortOrder: 3,
@@ -60,6 +72,8 @@ function normalizeProduct(raw, index = 0) {
   const pricePaise = Number.isFinite(Number(raw?.pricePaise ?? raw?.price_paise))
     ? Math.max(0, Math.round(Number(raw.pricePaise ?? raw.price_paise)))
     : Math.max(0, Math.round(Number(raw?.price || 0) * 100));
+  const rawImageUrl = String(raw?.imageUrl ?? raw?.image_url ?? '/images/tiramisu-hero.jpg');
+  const imageUrl = LEGACY_CARD_IMAGES.has(rawImageUrl) && MENU_IMAGES[id] ? MENU_IMAGES[id] : rawImageUrl;
   return {
     id,
     name: String(raw?.name || id).trim(),
@@ -67,7 +81,7 @@ function normalizeProduct(raw, index = 0) {
     pricePaise,
     shortDescription: String(raw?.shortDescription ?? raw?.short_description ?? ''),
     badge: String(raw?.badge ?? ''),
-    imageUrl: String(raw?.imageUrl ?? raw?.image_url ?? '/images/tiramisu-hero.jpg'),
+    imageUrl,
     isActive: raw?.isActive !== undefined ? Boolean(raw.isActive) : raw?.active !== undefined ? Boolean(raw.active) : true,
     isInStock: raw?.isInStock !== undefined ? Boolean(raw.isInStock) : raw?.is_in_stock !== undefined ? Boolean(raw.is_in_stock) : true,
     sortOrder: Number.isFinite(Number(raw?.sortOrder ?? raw?.sort_order)) ? Number(raw.sortOrder ?? raw.sort_order) : index + 1,

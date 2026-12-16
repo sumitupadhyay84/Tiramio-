@@ -7,7 +7,7 @@
       "pricePaise": 11900,
       "shortDescription": "Your personal pause. Just enough to make the day sweeter.",
       "badge": "PERSONAL TREAT · SAVE ₹10",
-      "imageUrl": "/images/dearmisu-mini-card.webp",
+      "imageUrl": "/images/dearmisu-mini-real.png",
       "isActive": true,
       "isInStock": true,
       "sortOrder": 1
@@ -19,7 +19,7 @@
       "pricePaise": 17900,
       "shortDescription": "The just-right box for your favourite dessert moment.",
       "badge": "MOST LOVED · SAVE ₹11",
-      "imageUrl": "/images/dearmisu-classic-card.webp",
+      "imageUrl": "/images/dearmisu-classic-real.png",
       "isActive": true,
       "isInStock": true,
       "sortOrder": 2
@@ -31,7 +31,7 @@
       "pricePaise": 23900,
       "shortDescription": "More layers, more spoons, more reasons to gather.",
       "badge": "BEST VALUE · SAVE ₹21",
-      "imageUrl": "/images/dearmisu-share-card.webp",
+      "imageUrl": "/images/dearmisu-share-real.png",
       "isActive": true,
       "isInStock": true,
       "sortOrder": 3

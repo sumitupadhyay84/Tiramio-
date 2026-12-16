@@ -491,7 +491,7 @@ function ReviewFormInner() {
                     onClick={() => updateField('productName', prod.id)}
                   >
                     <div className="rev-product-thumb-wrap">
-                      <img src={prod.image} alt={prod.name} width={80} height={80} />
+                      <img src={prod.image} alt={prod.name} width={1448} height={1086} loading="eager" decoding="async" />
                       {isSelected && (
                         <div className="rev-selected-check">
                           <Check size={14} />
