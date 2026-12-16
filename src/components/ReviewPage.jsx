@@ -30,7 +30,7 @@ const productOptions = [
   {
     id: 'Dear Misu Share Box',
     name: 'Dear Misu Share Box',
-    price: '₹229',
+    price: '₹239',
     tag: 'Best Value',
     image: '/images/dearmisu-share-real.png'
   }

@@ -29,7 +29,7 @@ const FALLBACK_PRODUCTS = [
   {
     id: 'share',
     name: 'Dear Misu Share Box',
-    price: 229,
+    price: 239,
     isInStock: true,
     shortDescription: 'More layers, more spoons, more reasons to gather.',
     badge: 'BEST VALUE · SAVE ₹21',

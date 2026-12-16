@@ -34,7 +34,7 @@ const productVolumes = {
 const products = [
   { id: 'mini', name: 'Dear Misu Mini', price: 119, referencePrice: 129, saving: 10, description: 'Your personal pause. Just enough to make the day sweeter.', image: productImages.mini, volume: productVolumes.mini, tag: 'PERSONAL TREAT · SAVE ₹10', unitValue: '₹119', valueNote: 'Save ₹10 on your personal box' },
   { id: 'classic', name: 'Dear Misu Classic', price: 179, referencePrice: 190, saving: 11, description: 'The just-right box for your favourite dessert moment.', image: productImages.classic, volume: productVolumes.classic, tag: 'MOST LOVED · SAVE ₹11', unitValue: '₹179', valueNote: 'Save ₹59 compared with two Mini boxes' },
-  { id: 'share', name: 'Dear Misu Share Box', price: 229, referencePrice: 250, saving: 21, description: 'More layers, more spoons, more reasons to gather.', image: productImages.share, volume: productVolumes.share, tag: 'BEST VALUE · SAVE ₹21', unitValue: '₹229', valueNote: 'Save ₹128 compared with three Mini boxes' }
+  { id: 'share', name: 'Dear Misu Share Box', price: 239, referencePrice: 250, saving: 21, description: 'More layers, more spoons, more reasons to gather.', image: productImages.share, volume: productVolumes.share, tag: 'BEST VALUE · SAVE ₹21', unitValue: '₹239', valueNote: 'Save ₹128 compared with three Mini boxes' }
 ];
 const PICKUP_WINDOWS = ['Flexible / WhatsApp', 'Today · 12–4 PM', 'Today · 4–8 PM', 'Tomorrow'];
 const api = process.env.NEXT_PUBLIC_API_URL || '';

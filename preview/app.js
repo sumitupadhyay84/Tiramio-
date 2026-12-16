@@ -1,7 +1,7 @@
 const PRODUCTS = {
   mini: { id: 'mini', name: 'Dear Misu Mini', price: 119 },
   classic: { id: 'classic', name: 'Dear Misu Classic', price: 179 },
-  share: { id: 'share', name: 'Dear Misu Share Box', price: 229 }
+  share: { id: 'share', name: 'Dear Misu Share Box', price: 239 }
 };
 const PHONE = '918433198122';
 const cart = { mini: 0, classic: 0, share: 0 };
@@ -31,8 +31,8 @@ function add(id, delta = 1) {
   cart[id] = Math.max(0, cart[id] + delta); refreshCart();
   if (delta > 0) toast(`${PRODUCTS[id].name} added to your box.`);
 }
-function openModal(id) { const modal = document.getElementById(id); modal.classList.add('open'); modal.setAttribute('aria-hidden','false'); document.body.style.overflow='hidden'; }
-function closeModal(id) { const modal = document.getElementById(id); modal.classList.remove('open'); modal.setAttribute('aria-hidden','true'); document.body.style.overflow=''; }
+function openModal(id) { const modal = document.getElementById(id); modal.classList.add('open'); modal.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden'; }
+function closeModal(id) { const modal = document.getElementById(id); modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true'); document.body.style.overflow = ''; }
 function openCheckout() {
   if (!itemCount()) { toast('Choose at least one Dear Misu box first.'); return; }
   closeModal('cart-modal'); refreshCart(); openModal('checkout-modal');
@@ -52,7 +52,7 @@ function renderTimeline(order) {
     ['Delivered', 'Time for your first spoonful!']
   ];
   const current = Math.max(0, steps.findIndex(s => s[0] === order.status));
-  return `<h3>${order.ref} · ${order.status}</h3><p>${order.name ? `For ${order.name} · ` : ''}${order.fulfilment || 'Order'} · ${money(order.total || 0)}</p>${steps.map((s,i)=>`<div class="status-line"><span class="status-dot ${i<=current?'complete':''}"></span><div class="status-copy"><b>${s[0]}</b><small>${s[1]}</small></div></div>`).join('')}`;
+  return `<h3>${order.ref} · ${order.status}</h3><p>${order.name ? `For ${order.name} · ` : ''}${order.fulfilment || 'Order'} · ${money(order.total || 0)}</p>${steps.map((s, i) => `<div class="status-line"><span class="status-dot ${i <= current ? 'complete' : ''}"></span><div class="status-copy"><b>${s[0]}</b><small>${s[1]}</small></div></div>`).join('')}`;
 }
 // Click delegation keeps the same controls working after the cart re-renders.
 document.addEventListener('click', e => {
@@ -111,7 +111,7 @@ refreshCart();
   heroVideo.playsInline = true;
   const startPlayback = () => {
     const playAttempt = heroVideo.play();
-    if (playAttempt && typeof playAttempt.catch === 'function') playAttempt.catch(() => {});
+    if (playAttempt && typeof playAttempt.catch === 'function') playAttempt.catch(() => { });
   };
   if (heroVideo.readyState >= 2) startPlayback();
   else heroVideo.addEventListener('canplay', startPlayback, { once: true });

@@ -10,7 +10,7 @@ const ORDERS_FILE = path.join(DATA_DIR, 'orders.json');
 const PRODUCT_CATALOG = {
   mini: { id: 'mini', name: 'Dear Misu Mini', pricePaise: 11900 },
   classic: { id: 'classic', name: 'Dear Misu Classic', pricePaise: 17900 },
-  share: { id: 'share', name: 'Dear Misu Share Box', pricePaise: 22900 },
+  share: { id: 'share', name: 'Dear Misu Share Box', pricePaise: 23900 },
 };
 
 let inMemoryOrders = null;

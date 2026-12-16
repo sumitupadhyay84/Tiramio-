@@ -21,7 +21,7 @@ export { chooseWeightedPrize, normalizeIndianMobile } from './campaignRules.mjs'
 const CAMPAIGN_FALLBACK_PRODUCTS = [
   { id: 'mini', name: 'Dear Misu Mini', price_paise: 11900, imageUrl: '/images/dearmisu-mini-card.webp', shortDescription: 'Your personal pause. Just enough to make the day sweeter.' },
   { id: 'classic', name: 'Dear Misu Classic', price_paise: 17900, imageUrl: '/images/dearmisu-classic-card.webp', shortDescription: 'The just-right box for your favourite dessert moment.' },
-  { id: 'share', name: 'Dear Misu Share Box', price_paise: 22900, imageUrl: '/images/dearmisu-share-card.webp', shortDescription: 'More layers, more spoons, more reasons to gather.' },
+  { id: 'share', name: 'Dear Misu Share Box', price_paise: 23900, imageUrl: '/images/dearmisu-share-card.webp', shortDescription: 'More layers, more spoons, more reasons to gather.' },
 ];
 
 function isFiniteNumberInput(value) {
@@ -59,7 +59,7 @@ export async function getActiveCampaign() {
 
 export async function recordCampaignMetric(campaignId, metric, amount = 1) {
   if (!hasDatabase()) return recordCampaignMetricFile(campaignId, metric, amount);
-  const allowed = new Set(['VISITS','MOBILE_SUBMISSIONS','VALID_MOBILE_SUBMISSIONS','INVALID_MOBILE_ATTEMPTS','CLAIM_BUTTON_CLICKS']);
+  const allowed = new Set(['VISITS', 'MOBILE_SUBMISSIONS', 'VALID_MOBILE_SUBMISSIONS', 'INVALID_MOBILE_ATTEMPTS', 'CLAIM_BUTTON_CLICKS']);
   if (!allowed.has(metric)) return;
   await getPool().query(
     `INSERT INTO campaign_metrics(campaign_id,metric,metric_count) VALUES($1,$2,$3)
@@ -106,7 +106,7 @@ export async function spinCampaign({ campaignId, mobileInput, society }) {
     const { rows: societyRows } = await client.query('SELECT name FROM campaign_societies WHERE campaign_id=$1 AND name=$2', [campaignId, society]);
     if (!societyRows.length) throw Object.assign(new Error('Choose a participating society.'), { statusCode: 400 });
     const existing = await client.query(
-       `SELECT e.mobile,e.society,e.coupon_code,e.spun_at,p.discount_percentage,c.expires_at,c.claim_status,
+      `SELECT e.mobile,e.society,e.coupon_code,e.spun_at,p.discount_percentage,c.expires_at,c.claim_status,
          CASE WHEN c.redemption_status='AVAILABLE' AND c.expires_at < now() THEN 'EXPIRED' ELSE c.redemption_status END AS redemption_status
        FROM campaign_entries e JOIN campaign_prizes p ON p.id=e.prize_id JOIN campaign_coupons c ON c.entry_id=e.id
        WHERE e.campaign_id=$1 AND e.mobile=$2`, [campaignId, mobile]
