@@ -32,6 +32,7 @@ export default function AdminOverview() {
   const [hasLoaded, setHasLoaded] = useState(false);
   const [reviewStats, setReviewStats] = useState(null);
   const [campaigns, setCampaigns] = useState([]);
+  const [products, setProducts] = useState(null);
   const [featuredAnalytics, setFeaturedAnalytics] = useState(null);
   const [error, setError] = useState('');
 
@@ -43,12 +44,13 @@ export default function AdminOverview() {
     setError('');
     try {
       const hdrs = authHeaders();
-      const [revRes, campRes] = await Promise.all([
+      const [revRes, campRes, prodRes] = await Promise.all([
         fetch(`${api}/api/admin/reviews/stats`, { headers: hdrs }),
         fetch('/api/admin/campaigns', { headers: hdrs }),
+        fetch('/api/admin/products', { headers: hdrs, cache: 'no-store' }),
       ]);
 
-      if (revRes.status === 401 || campRes.status === 401) {
+      if (revRes.status === 401 || campRes.status === 401 || prodRes.status === 401) {
         handleUnauthorized();
         return;
       }
@@ -61,6 +63,11 @@ export default function AdminOverview() {
         if (typeof revData?.pending === 'number') {
           nextBadges.pendingReviews = revData.pending;
         }
+      }
+
+      if (prodRes.ok) {
+        const prodData = await prodRes.json();
+        setProducts(Array.isArray(prodData.products) ? prodData.products : []);
       }
 
       if (campRes.ok) {
@@ -141,6 +148,17 @@ export default function AdminOverview() {
           label: 'Redeemed',
           value: isInitialLoading ? null : (featuredAnalytics?.data?.redeemed ?? '—'),
         },
+      ];
+    }
+
+    if (sectionId === 'products') {
+      const list = Array.isArray(products) ? products : [];
+      const inStock = list.filter(item => item.isInStock).length;
+      const outStock = list.length - inStock;
+      return [
+        { label: 'Products', value: isInitialLoading ? null : (products ? list.length : '—') },
+        { label: 'In Stock', value: isInitialLoading ? null : (products ? inStock : '—'), tone: 'success' },
+        { label: 'Out of Stock', value: isInitialLoading ? null : (products ? outStock : '—'), tone: outStock > 0 ? 'warn' : 'default' },
       ];
     }
 

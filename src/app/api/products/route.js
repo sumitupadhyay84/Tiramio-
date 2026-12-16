@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 import { hasDatabase } from '@/lib/pgDb';
 import { getProductsPg } from '@/lib/pgStore';
+import { getPublicProductsFile } from '@/lib/productsStore';
 import { allowCampaignRequest } from '@/lib/campaignRateLimit';
 import { getClientIp } from '@/lib/adminAuth';
 
 export const dynamic = 'force-dynamic';
 const noStore = { headers: { 'Cache-Control': 'no-store, max-age=0' } };
+const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
 
 const FALLBACK_PRODUCTS = [
   {
@@ -51,6 +53,6 @@ export async function GET(request) {
     }
   }
 
-  return NextResponse.json({ products: FALLBACK_PRODUCTS }, noStore);
+  return NextResponse.json({ products: IS_SERVERLESS ? FALLBACK_PRODUCTS : getPublicProductsFile() }, noStore);
 }
 

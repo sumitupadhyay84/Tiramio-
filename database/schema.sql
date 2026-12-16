@@ -22,7 +22,25 @@ CREATE TABLE IF NOT EXISTS products (
 ALTER TABLE products ADD COLUMN IF NOT EXISTS short_description TEXT NOT NULL DEFAULT '';
 ALTER TABLE products ADD COLUMN IF NOT EXISTS badge TEXT NOT NULL DEFAULT '';
 ALTER TABLE products ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT '/images/tiramisu-hero.jpg';
+ALTER TABLE products ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT TRUE;
 ALTER TABLE products ADD COLUMN IF NOT EXISTS is_in_stock BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS sort_order SMALLINT NOT NULL DEFAULT 0;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE products ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
+
+CREATE INDEX IF NOT EXISTS idx_products_active_sort ON products(active, sort_order, name);
+
+CREATE TABLE IF NOT EXISTS product_stock_audit_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  product_slug TEXT NOT NULL,
+  previous_in_stock BOOLEAN,
+  new_in_stock BOOLEAN NOT NULL,
+  actor_id TEXT NOT NULL,
+  bulk_scope TEXT NOT NULL DEFAULT 'single' CHECK (bulk_scope IN ('single', 'selected', 'all')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_product_stock_audit_created ON product_stock_audit_logs(product_slug, created_at DESC);
 
 DO $$ BEGIN
   CREATE TYPE order_status AS ENUM ('placed','confirmed','preparing','out_for_delivery','delivered','cancelled');

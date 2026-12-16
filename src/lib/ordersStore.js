@@ -1,6 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { getCatalogProductMapFile } from './productsStore.js';
+import stock from './productStock.cjs';
+
+const { isProductInStock } = stock;
 
 const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
 const BUNDLED_ORDERS_FILE = path.join(process.cwd(), 'data', 'orders.json');
@@ -89,8 +93,12 @@ export function getNextOrderRef() {
 
 export function createOrder(data) {
   const requestedItems = Array.isArray(data.items) ? data.items : [];
-  if (requestedItems.some(item => !PRODUCT_CATALOG[item.productId])) {
-    throw Object.assign(new Error('One or more selected products are not currently available.'), { statusCode: 409 });
+  const catalog = getCatalogProductMapFile();
+  if (requestedItems.some(item => {
+    const product = catalog.get(item.productId) || PRODUCT_CATALOG[item.productId];
+    return !product || product.isActive === false || !isProductInStock(product);
+  })) {
+    throw Object.assign(new Error('One or more selected products are sold out or unavailable. Remove them from your order and try again.'), { statusCode: 409 });
   }
   const orders = readOrders();
   const now = new Date().toISOString();
@@ -98,7 +106,7 @@ export function createOrder(data) {
   const orderRef = (data.orderRef && String(data.orderRef).trim().toUpperCase()) || getNextOrderRef();
 
   const items = requestedItems.map(item => {
-    const cat = PRODUCT_CATALOG[item.productId];
+    const cat = catalog.get(item.productId) || PRODUCT_CATALOG[item.productId];
     const qty = Math.max(1, Math.min(20, parseInt(item.quantity, 10) || 1));
     return {
       id: crypto.randomUUID(),

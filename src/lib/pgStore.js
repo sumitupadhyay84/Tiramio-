@@ -56,7 +56,74 @@ async function generateOrderRef(client) {
   return `DEAR-${String(seq).padStart(4, '0')}`;
 }
 
+export async function ensureProductsSchemaPg() {
+  if (!globalThis.__dearmisuProductsSchemaPromise) {
+    globalThis.__dearmisuProductsSchemaPromise = (async () => {
+      const pool = getPool();
+      await pool.query(`
+        DO $$ BEGIN
+          CREATE EXTENSION IF NOT EXISTS pgcrypto;
+        EXCEPTION WHEN insufficient_privilege THEN NULL;
+        END $$;
+
+        CREATE TABLE IF NOT EXISTS products (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          slug TEXT UNIQUE NOT NULL,
+          name TEXT NOT NULL,
+          weight_grams INTEGER,
+          price_paise INTEGER NOT NULL CHECK (price_paise >= 0),
+          short_description TEXT NOT NULL DEFAULT '',
+          badge TEXT NOT NULL DEFAULT '',
+          image_url TEXT NOT NULL DEFAULT '/images/tiramisu-hero.jpg',
+          active BOOLEAN NOT NULL DEFAULT TRUE,
+          is_in_stock BOOLEAN NOT NULL DEFAULT TRUE,
+          sort_order SMALLINT NOT NULL DEFAULT 0,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        );
+
+        ALTER TABLE products ALTER COLUMN weight_grams DROP NOT NULL;
+        ALTER TABLE products ADD COLUMN IF NOT EXISTS short_description TEXT NOT NULL DEFAULT '';
+        ALTER TABLE products ADD COLUMN IF NOT EXISTS badge TEXT NOT NULL DEFAULT '';
+        ALTER TABLE products ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT '/images/tiramisu-hero.jpg';
+        ALTER TABLE products ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT TRUE;
+        ALTER TABLE products ADD COLUMN IF NOT EXISTS is_in_stock BOOLEAN NOT NULL DEFAULT TRUE;
+        ALTER TABLE products ADD COLUMN IF NOT EXISTS sort_order SMALLINT NOT NULL DEFAULT 0;
+        ALTER TABLE products ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now();
+        ALTER TABLE products ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
+
+        CREATE INDEX IF NOT EXISTS idx_products_active_sort ON products(active, sort_order, name);
+
+        CREATE TABLE IF NOT EXISTS product_stock_audit_logs (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          product_slug TEXT NOT NULL,
+          previous_in_stock BOOLEAN,
+          new_in_stock BOOLEAN NOT NULL,
+          actor_id TEXT NOT NULL,
+          bulk_scope TEXT NOT NULL DEFAULT 'single' CHECK (bulk_scope IN ('single', 'selected', 'all')),
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_product_stock_audit_created
+          ON product_stock_audit_logs(product_slug, created_at DESC);
+
+        INSERT INTO products (slug, name, weight_grams, price_paise, short_description, badge, image_url, sort_order)
+        VALUES
+          ('mini', 'Dear Misu Mini', NULL, 11900, 'Your personal pause. Just enough to make the day sweeter.', 'PERSONAL TREAT · SAVE ₹10', '/images/dearmisu-mini-card.webp', 1),
+          ('classic', 'Dear Misu Classic', NULL, 17900, 'The just-right box for your favourite dessert moment.', 'MOST LOVED · SAVE ₹11', '/images/dearmisu-classic-card.webp', 2),
+          ('share', 'Dear Misu Share Box', NULL, 23900, 'More layers, more spoons, more reasons to gather.', 'BEST VALUE · SAVE ₹21', '/images/dearmisu-share-card.webp', 3)
+        ON CONFLICT (slug) DO NOTHING;
+      `);
+    })().catch(error => {
+      globalThis.__dearmisuProductsSchemaPromise = null;
+      throw error;
+    });
+  }
+  return globalThis.__dearmisuProductsSchemaPromise;
+}
+
 export async function getProductsPg() {
+  await ensureProductsSchemaPg();
   const { rows } = await getPool().query(
     'SELECT slug, name, weight_grams, price_paise, short_description, badge, image_url, is_in_stock FROM products WHERE active = true ORDER BY sort_order'
   );
@@ -73,6 +140,7 @@ export async function getProductsPg() {
 }
 
 export async function getAdminProductsPg() {
+  await ensureProductsSchemaPg();
   const { rows } = await getPool().query(
     `SELECT slug, name, weight_grams, price_paise, short_description, badge, image_url,
             active, is_in_stock
@@ -91,19 +159,35 @@ export async function getAdminProductsPg() {
   }));
 }
 
-export async function updateProductStockPg({ productIds, isInStock, all = false }) {
+async function recordProductStockAuditPg(client, previousRows, updatedSlugs, isInStock, actorId, bulkScope) {
+  const prevBySlug = new Map(previousRows.map(row => [row.slug, row.is_in_stock]));
+  const actor = String(actorId || 'admin');
+  for (const slug of updatedSlugs) {
+    await client.query(
+      `INSERT INTO product_stock_audit_logs (product_slug, previous_in_stock, new_in_stock, actor_id, bulk_scope)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [slug, prevBySlug.get(slug) ?? null, isInStock, actor, bulkScope]
+    );
+  }
+}
+
+export async function updateProductStockPg({ productIds, isInStock, all = false, actorId = 'admin' }) {
+  await ensureProductsSchemaPg();
+  const scope = all ? 'all' : productIds.length > 1 ? 'selected' : 'single';
   return withTransaction(async client => {
     if (all) {
-      await client.query('SELECT slug FROM products ORDER BY slug FOR UPDATE');
+      const { rows: previousRows } = await client.query('SELECT slug, is_in_stock FROM products ORDER BY slug FOR UPDATE');
       const { rows } = await client.query(
         'UPDATE products SET is_in_stock = $1, updated_at = now() WHERE is_in_stock IS DISTINCT FROM $1 RETURNING slug',
         [isInStock]
       );
-      return { updatedCount: rows.length, productIds: rows.map(row => row.slug) };
+      const updatedSlugs = rows.map(row => row.slug);
+      await recordProductStockAuditPg(client, previousRows, updatedSlugs, isInStock, actorId, scope);
+      return { updatedCount: rows.length, productIds: updatedSlugs };
     }
 
     const { rows: found } = await client.query(
-      'SELECT slug FROM products WHERE slug = ANY($1::text[]) ORDER BY slug FOR UPDATE',
+      'SELECT slug, is_in_stock FROM products WHERE slug = ANY($1::text[]) ORDER BY slug FOR UPDATE',
       [productIds]
     );
     if (found.length !== productIds.length) {
@@ -114,7 +198,9 @@ export async function updateProductStockPg({ productIds, isInStock, all = false 
       'UPDATE products SET is_in_stock = $1, updated_at = now() WHERE slug = ANY($2::text[]) RETURNING slug',
       [isInStock, productIds]
     );
-    return { updatedCount: rows.length, productIds: rows.map(row => row.slug) };
+    const updatedSlugs = rows.map(row => row.slug);
+    await recordProductStockAuditPg(client, found, updatedSlugs, isInStock, actorId, scope);
+    return { updatedCount: rows.length, productIds: updatedSlugs };
   });
 }
 
@@ -128,6 +214,7 @@ export async function getNextOrderRefPg() {
 }
 
 export async function createOrderPg(data) {
+  await ensureProductsSchemaPg();
   return withTransaction(async client => {
     const slugs = (data.items || []).map(item => String(item.productId || '').trim());
     const { rows: products } = await client.query(

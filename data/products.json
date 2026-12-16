@@ -1,0 +1,41 @@
+{
+  "products": [
+    {
+      "id": "mini",
+      "name": "Dear Misu Mini",
+      "weightGrams": null,
+      "pricePaise": 11900,
+      "shortDescription": "Your personal pause. Just enough to make the day sweeter.",
+      "badge": "PERSONAL TREAT · SAVE ₹10",
+      "imageUrl": "/images/dearmisu-mini-card.webp",
+      "isActive": true,
+      "isInStock": true,
+      "sortOrder": 1
+    },
+    {
+      "id": "classic",
+      "name": "Dear Misu Classic",
+      "weightGrams": null,
+      "pricePaise": 17900,
+      "shortDescription": "The just-right box for your favourite dessert moment.",
+      "badge": "MOST LOVED · SAVE ₹11",
+      "imageUrl": "/images/dearmisu-classic-card.webp",
+      "isActive": true,
+      "isInStock": true,
+      "sortOrder": 2
+    },
+    {
+      "id": "share",
+      "name": "Dear Misu Share Box",
+      "weightGrams": null,
+      "pricePaise": 23900,
+      "shortDescription": "More layers, more spoons, more reasons to gather.",
+      "badge": "BEST VALUE · SAVE ₹21",
+      "imageUrl": "/images/dearmisu-share-card.webp",
+      "isActive": true,
+      "isInStock": true,
+      "sortOrder": 3
+    }
+  ],
+  "auditLogs": []
+}
