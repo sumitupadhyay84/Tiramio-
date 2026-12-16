@@ -239,11 +239,7 @@
   ],
   "metrics": {
     "27335cf4-4a20-4902-acaa-bf80264a8483": {
-<<<<<<< HEAD
-      "VISITS": 40,
-=======
-      "VISITS": 36,
->>>>>>> 97a32d011ca976f5a383e0dfaeb9f4954a1d8739
+      "VISITS": 42,
       "MOBILE_SUBMISSIONS": 3,
       "VALID_MOBILE_SUBMISSIONS": 2,
       "CLAIM_BUTTON_CLICKS": 2
