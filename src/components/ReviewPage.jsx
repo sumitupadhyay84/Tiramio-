@@ -17,22 +17,22 @@ const productOptions = [
     name: 'Dear Misu Mini',
     price: '₹119',
     tag: 'Personal Treat',
-    image: '/images/dearmisu-mini-card.webp'
+    image: '/images/dearmisu-mini-real.png'
   },
   {
     id: 'Dear Misu Classic',
     name: 'Dear Misu Classic',
     price: '₹179',
     tag: 'Most Loved',
-    image: '/images/dearmisu-classic-card.webp',
+    image: '/images/dearmisu-classic-real.png',
     featured: true
   },
   {
     id: 'Dear Misu Share Box',
     name: 'Dear Misu Share Box',
-    price: '₹229',
+    price: '₹239',
     tag: 'Best Value',
-    image: '/images/dearmisu-share-card.webp'
+    image: '/images/dearmisu-share-real.png'
   }
 ];
 

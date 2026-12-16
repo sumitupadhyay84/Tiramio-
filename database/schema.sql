@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS products (
   badge TEXT NOT NULL DEFAULT '',
   image_url TEXT NOT NULL DEFAULT '/images/tiramisu-hero.jpg',
   active BOOLEAN NOT NULL DEFAULT TRUE,
+  is_in_stock BOOLEAN NOT NULL DEFAULT TRUE,
   sort_order SMALLINT NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -21,6 +22,7 @@ CREATE TABLE IF NOT EXISTS products (
 ALTER TABLE products ADD COLUMN IF NOT EXISTS short_description TEXT NOT NULL DEFAULT '';
 ALTER TABLE products ADD COLUMN IF NOT EXISTS badge TEXT NOT NULL DEFAULT '';
 ALTER TABLE products ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT '/images/tiramisu-hero.jpg';
+ALTER TABLE products ADD COLUMN IF NOT EXISTS is_in_stock BOOLEAN NOT NULL DEFAULT TRUE;
 
 DO $$ BEGIN
   CREATE TYPE order_status AS ENUM ('placed','confirmed','preparing','out_for_delivery','delivered','cancelled');
@@ -99,7 +101,7 @@ INSERT INTO products (slug, name, weight_grams, price_paise, short_description, 
 VALUES
   ('mini', 'Dear Misu Mini', NULL, 11900, 'Your personal pause. Just enough to make the day sweeter.', 'PERSONAL TREAT · SAVE ₹10', '/images/dearmisu-mini-card.webp', 1),
   ('classic', 'Dear Misu Classic', NULL, 17900, 'The just-right box for your favourite dessert moment.', 'MOST LOVED · SAVE ₹11', '/images/dearmisu-classic-card.webp', 2),
-  ('share', 'Dear Misu Share Box', NULL, 22900, 'More layers, more spoons, more reasons to gather.', 'BEST VALUE · SAVE ₹21', '/images/dearmisu-share-card.webp', 3)
+  ('share', 'Dear Misu Share Box', NULL, 23900, 'More layers, more spoons, more reasons to gather.', 'BEST VALUE · SAVE ₹21', '/images/dearmisu-share-card.webp', 3)
 ON CONFLICT (slug) DO UPDATE SET
   name = EXCLUDED.name,
   weight_grams = EXCLUDED.weight_grams,

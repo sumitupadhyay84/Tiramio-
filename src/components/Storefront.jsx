@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { ContactShadows, Float } from '@react-three/drei';
 import { motion, useReducedMotion } from 'motion/react';
@@ -22,14 +22,19 @@ import {
 
 const productVisual = '/images/cocoa-dusted-tiramisu.webp';
 const productImages = {
-  mini: '/images/dearmisu-mini-card.webp',
-  classic: '/images/dearmisu-classic-card.webp',
-  share: '/images/dearmisu-share-card.webp'
+  mini: '/images/dearmisu-mini-real.png',
+  classic: '/images/dearmisu-classic-real.png',
+  share: '/images/dearmisu-share-real.png'
+};
+const productVolumes = {
+  mini: '150–180 ML',
+  classic: '250–300 ML',
+  share: '350–400 ML'
 };
 const products = [
-  { id: 'mini', name: 'Dear Misu Mini', price: 119, referencePrice: 129, saving: 10, description: 'Your personal pause. Just enough to make the day sweeter.', image: productImages.mini, tag: 'PERSONAL TREAT · SAVE ₹10', unitValue: '₹119', valueNote: 'Save ₹10 on your personal box' },
-  { id: 'classic', name: 'Dear Misu Classic', price: 179, referencePrice: 190, saving: 11, description: 'The just-right box for your favourite dessert moment.', image: productImages.classic, tag: 'MOST LOVED · SAVE ₹11', unitValue: '₹179', valueNote: 'Save ₹59 compared with two Mini boxes' },
-  { id: 'share', name: 'Dear Misu Share Box', price: 229, referencePrice: 250, saving: 21, description: 'More layers, more spoons, more reasons to gather.', image: productImages.share, tag: 'BEST VALUE · SAVE ₹21', unitValue: '₹229', valueNote: 'Save ₹128 compared with three Mini boxes' }
+  { id: 'mini', name: 'Dear Misu Mini', price: 119, referencePrice: 129, saving: 10, description: 'Your personal pause. Just enough to make the day sweeter.', image: productImages.mini, volume: productVolumes.mini, tag: 'PERSONAL TREAT · SAVE ₹10', unitValue: '₹119', valueNote: 'Save ₹10 on your personal box' },
+  { id: 'classic', name: 'Dear Misu Classic', price: 179, referencePrice: 190, saving: 11, description: 'The just-right box for your favourite dessert moment.', image: productImages.classic, volume: productVolumes.classic, tag: 'MOST LOVED · SAVE ₹11', unitValue: '₹179', valueNote: 'Save ₹59 compared with two Mini boxes' },
+  { id: 'share', name: 'Dear Misu Share Box', price: 239, referencePrice: 250, saving: 21, description: 'More layers, more spoons, more reasons to gather.', image: productImages.share, volume: productVolumes.share, tag: 'BEST VALUE · SAVE ₹21', unitValue: '₹239', valueNote: 'Save ₹128 compared with three Mini boxes' }
 ];
 const PICKUP_WINDOWS = ['Flexible / WhatsApp', 'Today · 12–4 PM', 'Today · 4–8 PM', 'Tomorrow'];
 const api = process.env.NEXT_PUBLIC_API_URL || '';
@@ -211,11 +216,12 @@ function CampaignSelect({
 }
 
 export default function Storefront() {
-  const [catalogue, setCatalogue] = useState(products);
+  const [catalogue, setCatalogue] = useState(products.map(product => ({ ...product, isInStock: true })));
   const [qty, setQty] = useState({ mini: 0, classic: 0, share: 0 });
   const [modal, setModal] = useState('');
   const [toast, setToast] = useState('');
   const [cartNotice, setCartNotice] = useState('');
+  const [stockError, setStockError] = useState('');
   const [cartShake, setCartShake] = useState(false);
   const [busy, setBusy] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
@@ -246,6 +252,29 @@ export default function Storefront() {
   const [campaignCustomer, setCampaignCustomer] = useState({ name: '', flatNumber: '', fulfilment: 'Pickup', address: '' });
   const headerRef = useRef(null);
   const heroRef = useRef(null);
+
+  const refreshStockAvailability = useCallback(async () => {
+    const response = await fetch(`${api}/api/products`, { cache: 'no-store' });
+    if (!response.ok) throw new Error('Current product availability could not be checked. Please try again.');
+    const data = await response.json().catch(() => null);
+    if (!Array.isArray(data?.products) || data.products.some(product => typeof product.isInStock !== 'boolean')) {
+      throw new Error('Current product availability could not be checked. Please try again.');
+    }
+    const availability = new Map(data.products.map(product => [product.id, product.isInStock]));
+    setCatalogue(current => current.map(product => ({ ...product, isInStock: availability.get(product.id) === true })));
+    return availability;
+  }, []);
+
+  useEffect(() => {
+    const refresh = () => refreshStockAvailability().catch(() => { /* Keep the last known menu while offline. */ });
+    const onVisibilityChange = () => { if (document.visibilityState === 'visible') refresh(); };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [refreshStockAvailability]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || new URLSearchParams(window.location.search).get('openCart') !== 'true') return;
@@ -415,12 +444,12 @@ export default function Storefront() {
   }, []);
 
   useEffect(() => {
-    if (!api) return;
     let active = true;
     fetch(`${api}/api/products`).then(response => { if (!response.ok) throw new Error('Catalogue unavailable'); return response.json(); })
       .then(data => {
-        if (!active || !Array.isArray(data.products) || !data.products.length) return; setCatalogue(data.products.map(item => ({
-          id: item.id, name: item.name, price: Number(item.price),
+        if (!active || !Array.isArray(data.products)) return; setCatalogue(data.products.map(item => ({
+          id: item.id, name: item.name, price: Number(item.price), isInStock: item.isInStock !== false, weightGrams: item.weightGrams ?? null,
+          volume: productVolumes[item.id] || '',
           referencePrice: item.id === 'mini' ? 129 : item.id === 'classic' ? 190 : 250,
           saving: item.id === 'mini' ? 10 : item.id === 'classic' ? 11 : 21,
           description: item.shortDescription || 'A little dessert moment, made for you.',
@@ -437,8 +466,20 @@ export default function Storefront() {
   const count = useMemo(() => Object.values(qty).reduce((sum, value) => sum + value, 0), [qty]);
   const total = useMemo(() => catalogue.reduce((sum, item) => sum + item.price * (qty[item.id] || 0), 0), [catalogue, qty]);
   const chosen = useMemo(() => catalogue.filter(item => (qty[item.id] || 0) > 0), [catalogue, qty]);
+  const unavailableChosen = useMemo(() => chosen.filter(item => !item.isInStock), [chosen]);
+  const allProductsOutOfStock = catalogue.length > 0 && catalogue.every(item => !item.isInStock);
+  useEffect(() => {
+    const availableIds = new Set(catalogue.map(item => item.id));
+    setQty(current => Object.fromEntries(Object.entries(current).filter(([id]) => availableIds.has(id))));
+  }, [catalogue]);
   const message = text => { setToast(text); window.clearTimeout(message.timer); message.timer = window.setTimeout(() => setToast(''), 2600); };
   const updateQty = (id, delta) => {
+    if (delta > 0 && catalogue.find(item => item.id === id)?.isInStock === false) {
+      message('Temporarily unavailable. We’ll be back soon!');
+      return;
+    }
+    setStockError('');
+    if (delta < 0) setCartNotice('');
     setQty(old => ({ ...old, [id]: Math.max(0, (old[id] || 0) + delta) }));
     if (delta > 0) {
       setCartNotice('');
@@ -618,7 +659,13 @@ export default function Storefront() {
       setTimeout(() => setCartShake(false), 500);
       return message('You need to add to cart first');
     }
+    if (unavailableChosen.length) {
+      const names = unavailableChosen.map(item => item.name).join(', ');
+      setCartNotice(`${names} ${unavailableChosen.length === 1 ? 'is' : 'are'} no longer available. Remove ${unavailableChosen.length === 1 ? 'it' : 'them'} to continue.`);
+      return;
+    }
     setCartNotice('');
+    setStockError('');
     setCheckoutStep('details');
     setCheckoutErrors({});
     setPaymentId('');
@@ -678,6 +725,13 @@ export default function Storefront() {
 
     setBusy(true);
     try {
+      const availability = await refreshStockAvailability();
+      const unavailable = chosen.filter(item => availability.get(item.id) !== true);
+      if (unavailable.length) {
+        setStockError(`${unavailable.map(item => item.name).join(', ')} ${unavailable.length === 1 ? 'is' : 'are'} temporarily unavailable. Return to your box and remove ${unavailable.length === 1 ? 'it' : 'them'} to continue.`);
+        return;
+      }
+      setStockError('');
       const ref = await getNextOrderRef();
       setCurrentOrderRef(ref);
       setCheckoutStep('payment');
@@ -736,18 +790,23 @@ export default function Storefront() {
     };
 
     try {
-      try {
-        const response = await fetch(`${api}/api/orders`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        if (!response.ok && api) {
-          const data = await response.json().catch(() => ({}));
-          throw new Error(data.message || 'Could not register order with server.');
-        }
-      } catch (orderErr) {
-        if (api) throw orderErr;
+      const availability = await refreshStockAvailability();
+      const unavailable = chosen.filter(item => availability.get(item.id) !== true);
+      if (unavailable.length) {
+        setPaymentError(`${unavailable.map(item => item.name).join(', ')} became unavailable during checkout. The order was not placed. If you have already paid, contact us on WhatsApp so we can help with your refund.`);
+        return;
+      }
+
+      const response = await fetch(`${api}/api/orders`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        const orderError = new Error(data.message || 'Could not register order with server.');
+        orderError.statusCode = response.status;
+        throw orderError;
       }
 
       const lines = chosen.map(item => `• ${item.name} × ${qty[item.id]} = ${money(item.price * qty[item.id])}`).join('\n');
@@ -771,6 +830,11 @@ export default function Storefront() {
       setCheckoutStep('confirmed');
       message(`Order ${currentOrderRef} sent to WhatsApp for payment confirmation.`);
     } catch (error) {
+      if (error.statusCode === 409) {
+        setPaymentError(`${error.message} If you have already paid, contact us on WhatsApp so we can help with your refund.`);
+      } else {
+        setPaymentError(error.message || 'Could not submit order. Please retry.');
+      }
       message(error.message || 'Could not submit order. Please retry.');
     } finally {
       setBusy(false);
@@ -798,7 +862,7 @@ export default function Storefront() {
   return (
     <>
       <div className="scroll-progress"><span className="progress-bar" /></div>
-      <div className="announcement"><span className="sparkle">✦</span> A little box of happiness, made with care <span className="sparkle">✦</span></div>
+      <a className="announcement" href="https://play.google.com/store/apps/details?id=com.ownly.customer" target="_blank" rel="noreferrer" aria-label="Order Dear Misu on OWNLY by Rapido">✦ NOW AVAILABLE ON OWNLY BY RAPIDO ✦</a>
       <SiteHeader count={count} onOpenCart={() => open('cart')} onNavigate={navigateToRoute} headerRef={headerRef} mobileNav={mobileNav} setMobileNav={setMobileNav} renderMobileNav={false} />
       {mobileNav && (
         <nav className="mobile-nav open">
@@ -863,19 +927,22 @@ export default function Storefront() {
                 <p>Three sizes. One very good decision. Made for a little treat or a lot of sharing.</p>
               </div>
             </Reveal>
+            {allProductsOutOfStock && <p className="menu-sold-out-message" role="status">All our little indulgences are sold out for now. Fresh layers of happiness are coming soon!</p>}
             <div className="product-grid">{catalogue.map((item, index) => (
-              <Reveal key={item.id} delay={index * .1} className={`product-card ${item.id === 'classic' ? 'featured' : ''} ${item.id === 'share' ? 'best-value' : ''}`}>
+              <Reveal key={item.id} delay={index * .1} className={`product-card ${item.id === 'classic' ? 'featured' : ''} ${item.id === 'share' ? 'best-value' : ''} ${item.isInStock ? '' : 'is-sold-out'}`}>
                 <div className={`product-photo photo-${item.id}`}>
-                  <img className="product-open-gif" src={item.image} alt={`${item.name} tiramisu served on a plate`} width={712} height={515} loading="lazy" decoding="async" />
+                  <img className="product-open-gif" src={item.image} alt={`${item.name} packaged tiramisu`} width={712} height={515} loading={index === 0 ? 'eager' : 'lazy'} fetchPriority={index === 0 ? 'high' : undefined} decoding="async" />
+                  {!item.isInStock && <span className="sold-out-badge">Sold Out</span>}
                   <span className={`photo-tag ${item.saving > 0 ? 'featured-tag' : ''}`}>
                     {item.id === 'mini' ? <Sparkles size={15} fill="currentColor" /> : item.id === 'classic' ? <Heart size={16} fill="currentColor" /> : <Package size={15} />}
                     {item.tag}
                   </span>
                 </div>
                 <div className="product-info">
-                  <div className="product-meta"><span>0{index + 1} / {item.id.toUpperCase()}</span></div>
+                  <div className="product-meta"><span>0{index + 1} / {item.id.toUpperCase()}</span>{item.volume && <span className="product-capacity">{item.volume}</span>}</div>
                   <h3>{item.name}</h3>
                   <p>{item.description}</p>
+                  {!item.isInStock && <small className="product-stock-message">Temporarily unavailable. We’ll be back soon!</small>}
                   <div className="product-buy">
                     <div className="listing-price">
                       <div className="listing-price-line">
@@ -887,10 +954,10 @@ export default function Storefront() {
                       <div className="add-button listing-add quantity-control" role="group" aria-label={`${item.name} quantity`}>
                         <button type="button" className="quantity-step" onClick={() => updateQty(item.id, -1)} aria-label={`Decrease ${item.name} quantity`}><Minus size={13} /></button>
                         <span className="quantity-value" aria-live="polite" aria-atomic="true">{qty[item.id]}</span>
-                        <button type="button" className="quantity-step" onClick={() => updateQty(item.id, 1)} aria-label={`Increase ${item.name} quantity`}><Plus size={13} /></button>
+                        <button type="button" className="quantity-step" onClick={() => updateQty(item.id, 1)} aria-label={`Increase ${item.name} quantity`} disabled={!item.isInStock}><Plus size={13} /></button>
                       </div>
                     ) : (
-                      <button className="add-button listing-add" onClick={() => updateQty(item.id, 1)}>Add to box <span>＋</span></button>
+                      <button className="add-button listing-add" disabled={!item.isInStock} onClick={() => updateQty(item.id, 1)}>{item.isInStock ? 'Add to box' : 'Sold Out'} <span>＋</span></button>
                     )}
                   </div>
                 </div>
@@ -1039,7 +1106,7 @@ export default function Storefront() {
           </div>
           <div className="footer-links">
             <div className="footer-col"><b>EXPLORE</b><a href="/create-gift">Create Gift</a><a href="/menu" onClick={e => navigateToRoute(e, '/menu')}>Our Menu</a><a href="/story" onClick={e => navigateToRoute(e, '/story')}>Our Story</a><a href="/reviews" onClick={e => navigateToRoute(e, '/reviews')}>Customer Love</a><a href="/review">Leave a Review</a><a href="/track" onClick={e => navigateToRoute(e, '/track')}>Track Order</a></div>
-            <div className="footer-col"><b>GOOD TO KNOW</b><span><Package size={20} />Dessert made with care</span><span><Truck size={20} />Pickup / Delivery Confirmation</span></div>
+            <div className="footer-col"><b>GOOD TO KNOW</b><span><Package size={20} />Dessert made with care</span><span><Truck size={20} />Pickup / Delivery Confirmation</span><div className="footer-fssai"><span className="footer-fssai-logo"><img src="/images/fssai-logo.png" alt="" width="96" height="48" /></span><span className="footer-fssai-number"><small>FSSAI Registration No.</small><strong>22726922001763</strong></span></div></div>
             <div className="footer-col footer-support">
               <b>CUSTOMER CARE</b>
               <h3 className="footer-care-heading">Need a little help?</h3>
@@ -1325,11 +1392,12 @@ export default function Storefront() {
                     <div>
                       <strong>{item.name}</strong>
                       <small>{money(item.price)} each</small>
+                      {!item.isInStock && <small className="cart-stock-message">Sold out · remove this item to continue</small>}
                     </div>
                     <div className="cart-line-actions">
                       <button onClick={() => updateQty(item.id, -1)} aria-label={`Remove one ${item.name}`}><Minus size={11} /></button>
                       <b>{qty[item.id]}</b>
-                      <button onClick={() => updateQty(item.id, 1)} aria-label={`Add one ${item.name}`}><Plus size={11} /></button>
+                      <button onClick={() => updateQty(item.id, 1)} aria-label={`Add one ${item.name}`} disabled={!item.isInStock}><Plus size={11} /></button>
                     </div>
                     <strong>{money(item.price * qty[item.id])}</strong>
                   </div>
@@ -1348,7 +1416,7 @@ export default function Storefront() {
               </div>
             )}
             <div className="cart-footer">
-              {cartNotice && !count && (
+              {cartNotice && (
                 <div className="cart-pop-notice" role="alert">
                   <AlertCircle size={15} />
                   <span>{cartNotice}</span>
@@ -1392,6 +1460,7 @@ export default function Storefront() {
         >
           {checkoutStep === 'details' && (
             <form className="checkout-form" onSubmit={handleProceedToPayment} noValidate>
+              {stockError && <p className="stock-checkout-error" role="alert">{stockError}</p>}
               <div className="form-grid">
                 <label>
                   Your name
@@ -1765,7 +1834,7 @@ export default function Storefront() {
                     placeholder="e.g. 431289567123"
                     className={paymentError ? 'input-error' : ''}
                   />
-                  {paymentError && <span className="field-error-text">{paymentError}</span>}
+                  {paymentError && <span className="field-error-text" role="alert">{paymentError}</span>}
                 </div>
 
                 <p className="order-whatsapp-notice">
@@ -1905,8 +1974,8 @@ function ExperienceSection({ onTrackOrder, tracking }) {
         <figure className="experience-photo">
           <span className="experience-photo-shadow" aria-hidden="true" />
           <img
-            src="/images/cocoa-dusted-tiramisu.webp"
-            alt="Cocoa-dusted tiramisu layered with cream in a serving box"
+            src={productImages.mini}
+            alt="Dear Misu Mini tiramisu in a round branded tub on a wooden board"
             width="1200"
             height="800"
             loading="lazy"

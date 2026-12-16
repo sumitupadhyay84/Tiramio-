@@ -10,7 +10,7 @@ const ORDERS_FILE = path.join(DATA_DIR, 'orders.json');
 const PRODUCT_CATALOG = {
   mini: { id: 'mini', name: 'Dear Misu Mini', pricePaise: 11900 },
   classic: { id: 'classic', name: 'Dear Misu Classic', pricePaise: 17900 },
-  share: { id: 'share', name: 'Dear Misu Share Box', pricePaise: 22900 },
+  share: { id: 'share', name: 'Dear Misu Share Box', pricePaise: 23900 },
 };
 
 let inMemoryOrders = null;
@@ -88,17 +88,17 @@ export function getNextOrderRef() {
 }
 
 export function createOrder(data) {
+  const requestedItems = Array.isArray(data.items) ? data.items : [];
+  if (requestedItems.some(item => !PRODUCT_CATALOG[item.productId])) {
+    throw Object.assign(new Error('One or more selected products are not currently available.'), { statusCode: 409 });
+  }
   const orders = readOrders();
   const now = new Date().toISOString();
   const id = crypto.randomUUID();
   const orderRef = (data.orderRef && String(data.orderRef).trim().toUpperCase()) || getNextOrderRef();
 
-  const items = (data.items || []).map(item => {
-    const cat = PRODUCT_CATALOG[item.productId] || {
-      id: item.productId,
-      name: item.productName || item.productId,
-      pricePaise: 0
-    };
+  const items = requestedItems.map(item => {
+    const cat = PRODUCT_CATALOG[item.productId];
     const qty = Math.max(1, Math.min(20, parseInt(item.quantity, 10) || 1));
     return {
       id: crypto.randomUUID(),
